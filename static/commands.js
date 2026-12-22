@@ -1,0 +1,574 @@
+
+/* ==========================================
+   VISIONVOICE — COMMAND INTERPRETER
+========================================== */
+
+(() => {
+
+    const sleep = ms =>
+        new Promise(resolve => setTimeout(resolve, ms));
+
+
+    // Normalize natural language input
+
+    function normalize(text) {
+
+        return text
+            .toLowerCase()
+            .replace(/[’']/g, "")
+            .replace(/[^a-z0-9\s]/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+
+    }
+
+
+    // ======================================
+    // COMMAND DEFINITIONS
+    // ======================================
+
+    const rules = [
+
+        {
+            intent: "sleep",
+            pattern: /^(go to sleep|stop listening|standby|stand by|stop voice control)$/
+        },
+
+        {
+            intent: "speech_stop",
+            pattern: /^(stop speaking|stop talking|be quiet|silence|stop audio)$/
+        },
+
+        {
+            intent: "cancel_analysis",
+            pattern: /^(cancel description|cancel analysis|stop analysis)$/
+        },
+
+        {
+            intent: "cancel_search",
+            pattern: /^(cancel search|cancel the search|stop searching|stop finding|stop object search)$/
+        },
+
+        {
+            intent: "camera_off",
+            pattern: /^(stop|close|disable|turn off|switch off) (the )?camera$/
+        },
+
+        {
+            intent: "camera_on",
+            pattern: /^(start|open|enable|activate|turn on|switch on) (the )?camera$/
+        },
+
+        {
+            intent: "ar_off",
+            pattern: /^(stop|disable|deactivate|turn off|switch off) (the )?(ar|a r|augmented reality|object detection|detection)$/
+        },
+
+        {
+            intent: "ar_on",
+            pattern: /^(start|enable|activate|turn on|switch on) (the )?(ar|a r|augmented reality|object detection|detection)$/
+        },
+
+        {
+            intent: "describe",
+            pattern: /^(describe( my| the)? surroundings|describe( the| this)? scene|describe what you see|what is in front of me|whats in front of me|tell me what you see|describe my environment)$/
+        },
+
+        {
+            intent: "objects",
+            pattern: /^(what objects can you see|what objects are there|what do you detect|what objects are in front of me|list objects|what can you see)$/
+        },
+
+        {
+            intent: "direction",
+            pattern: /^(?:what is|whats|what can you see) (?:on|to|in) (?:my |the )?(left|right|centre|center)$/
+        },
+
+        {
+            intent: "find",
+            pattern: /^(?:find|locate|look for|where is|wheres|can you find|can you see|search for) (?:my |the |a |an )?(.+)$/
+        },
+
+        {
+            intent: "brief",
+            pattern: /^(brief|brief mode|keep it brief|less detail|less details|short description)$/
+        },
+
+        {
+            intent: "normal",
+            pattern: /^(normal|normal mode|normal description|standard description)$/
+        },
+
+        {
+            intent: "detailed",
+            pattern: /^(detailed|detailed mode|detailed description|more detail|more details|tell me more|explain more)$/
+        },
+
+        {
+            intent: "repeat",
+            pattern: /^(repeat|repeat description|repeat the description|say that again|play description)$/
+        },
+
+        {
+            intent: "theme_dark",
+            pattern: /^(dark mode|enable dark mode|turn on dark mode|switch to dark mode)$/
+        },
+
+        {
+            intent: "theme_light",
+            pattern: /^(light mode|enable light mode|switch to light mode)$/
+        },
+
+        {
+            intent: "theme_contrast",
+            pattern: /^(high contrast|enable high contrast|high contrast mode|switch to high contrast)$/
+        },
+
+        {
+            intent: "text_large",
+            pattern: /^(increase text size|larger text|make text bigger|large text)$/
+        },
+
+        {
+            intent: "text_small",
+            pattern: /^(decrease text size|smaller text|standard text|reset text size)$/
+        },
+
+        {
+            intent: "help",
+            pattern: /^(help|what can i say|list commands|available commands|what can you do)$/
+        }
+
+    ];
+
+
+    // ======================================
+    // IDENTIFY INTENT
+    // ======================================
+
+    function parseCommand(text) {
+
+        let command = normalize(text);
+
+        command = command
+            .replace(/^please\s+/, "")
+            .replace(/\s+please$/, "")
+            .replace(/^could you\s+/, "")
+            .replace(/^can you\s+(?=start|stop|open|close|enable|disable|describe|find|locate)/, "");
+
+        for (const rule of rules) {
+
+            const match = command.match(rule.pattern);
+
+            if (match) {
+
+                return {
+
+                    intent: rule.intent,
+
+                    argument: match[1] || null,
+
+                    original: text
+
+                };
+
+            }
+
+        }
+
+        return null;
+
+    }
+
+
+    // ======================================
+    // AUTOMATIC CAMERA AND AR ACTIVATION
+    // ======================================
+
+    async function ensureAR() {
+
+        if (!window.VisionApp.isCameraActive()) {
+
+            const success =
+                await window.VisionApp.startCamera();
+
+            if (!success) {
+                return false;
+            }
+
+        }
+
+        if (window.VisionAR?.isActive()) {
+            return true;
+        }
+
+        const deadline = Date.now() + 30000;
+
+        // Wait until both camera and model are ready
+
+        while (Date.now() < deadline) {
+
+            const button =
+                document.getElementById("arToggleBtn");
+
+            if (
+                button &&
+                !button.disabled &&
+                window.VisionAR
+            ) {
+
+                window.VisionAR.start();
+
+                if (window.VisionAR.isActive()) {
+
+                    return true;
+
+                }
+
+            }
+
+            if (!window.VisionApp.isCameraActive()) {
+                return false;
+            }
+
+            await sleep(250);
+
+        }
+
+        speak(
+            "Object detection is not ready. Please try again."
+        );
+
+        return false;
+
+    }
+
+
+    async function getLiveObjects() {
+
+        const success = await ensureAR();
+
+        if (!success) {
+            return null;
+        }
+
+        // Allow the detector to produce fresh results
+
+        await sleep(1200);
+
+        return window.VisionAR.getObjects();
+
+    }
+
+
+    // ======================================
+    // ACCESSIBILITY PREFERENCES
+    // ======================================
+
+    function changeSetting(name, value) {
+
+        const input = document.querySelector(
+
+            `input[name="${name}"][value="${value}"]`
+
+        );
+
+        if (!input) {
+            return false;
+        }
+
+        input.checked = true;
+
+        input.dispatchEvent(
+            new Event("change", {
+                bubbles: true
+            })
+        );
+
+        return true;
+
+    }
+
+
+    // ======================================
+    // EXECUTE COMMAND
+    // ======================================
+
+    async function execute(parsed) {
+
+        if (!parsed) {
+
+            speak(
+                "I did not understand that command. Say help for available commands."
+            );
+
+            return;
+
+        }
+
+        const app = window.VisionApp;
+
+        switch (parsed.intent) {
+
+
+            case "camera_on": {
+
+                const success = await app.startCamera();
+
+                if (success) {
+                    speak("Camera is active.");
+                }
+
+                break;
+
+            }
+
+
+            case "camera_off":
+
+                app.stopCamera();
+
+                speak("Camera stopped.");
+
+                break;
+
+
+            case "ar_on": {
+
+                const success = await ensureAR();
+
+                if (success) {
+                    speak("Object detection enabled.");
+                }
+
+                break;
+
+            }
+
+
+            case "ar_off":
+
+                window.VisionAR?.stop();
+
+                speak("Object detection disabled.");
+
+                break;
+
+
+            case "find": {
+
+                if (!window.VisionFinder) {
+
+                    speak("Object finder is unavailable.");
+
+                    break;
+
+                }
+
+                const ready = await ensureAR();
+
+                if (ready) {
+
+                    window.VisionFinder.start(
+                        parsed.argument
+                    );
+
+                }
+
+                break;
+
+            }
+
+
+            case "cancel_search":
+
+                window.VisionFinder?.stop();
+
+                break;
+
+
+            case "describe":
+
+                await app.describeScene();
+
+                break;
+
+
+            case "cancel_analysis":
+
+                app.cancelAnalysis();
+
+                speak("Scene analysis cancelled.");
+
+                break;
+
+
+            case "objects": {
+
+                const objects = await getLiveObjects();
+
+                if (objects === null) {
+                    break;
+                }
+
+                speak(
+
+                    window.VisionSpatial
+                        .generateSpatialSummary(objects)
+
+                );
+
+                break;
+
+            }
+
+
+            case "direction": {
+
+                const objects = await getLiveObjects();
+
+                if (objects === null) {
+                    break;
+                }
+
+                const direction =
+                    parsed.argument === "center"
+                        ? "centre"
+                        : parsed.argument;
+
+                const matches = objects.filter(
+
+                    object =>
+                        object.direction.toLowerCase() === direction
+
+                );
+
+                if (!matches.length) {
+
+                    speak(
+                        `No recognizable objects detected in the ${direction} region.`
+                    );
+
+                } else {
+
+                    speak(
+
+                        window.VisionSpatial
+                            .generateSpatialSummary(matches)
+
+                    );
+
+                }
+
+                break;
+
+            }
+
+
+            case "brief":
+
+            case "normal":
+
+            case "detailed":
+
+                app.setVerbosity(parsed.intent);
+
+                break;
+
+
+            case "repeat":
+
+                app.repeatDescription();
+
+                break;
+
+
+            case "speech_stop":
+
+                window.VisionVoice.stopSpeaking();
+
+                break;
+
+
+            case "sleep":
+
+                window.VisionVoice.standby();
+
+                break;
+
+
+            case "theme_dark":
+
+                changeSetting("theme", "dark");
+
+                speak("Dark mode enabled.");
+
+                break;
+
+
+            case "theme_light":
+
+                changeSetting("theme", "light");
+
+                speak("Light mode enabled.");
+
+                break;
+
+
+            case "theme_contrast":
+
+                changeSetting("theme", "contrast");
+
+                speak("High contrast mode enabled.");
+
+                break;
+
+
+            case "text_large":
+
+                changeSetting("textSize", "large");
+
+                speak("Text size increased.");
+
+                break;
+
+
+            case "text_small":
+
+                changeSetting("textSize", "standard");
+
+                speak("Standard text size restored.");
+
+                break;
+
+
+            case "help":
+
+                speak(
+                    "You can ask me to start or stop the camera, " +
+                    "enable or disable object detection, " +
+                    "find a bottle, phone, chair or laptop, " +
+                    "cancel a search, describe your surroundings, " +
+                    "list visible objects, change description detail, " +
+                    "repeat a description, change accessibility settings, " +
+                    "or go to sleep."
+                );
+
+                break;
+
+        }
+
+    }
+
+
+    window.VisionCommands = {
+
+        parse: parseCommand,
+
+        execute,
+
+        normalize
+
+    };
+
+})();

@@ -1,0 +1,765 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>VisionVoice — Assistive Workspace</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<!-- SVG ICON LIBRARY -->
+<svg xmlns="http://www.w3.org/2000/svg"
+     style="display:none" aria-hidden="true">
+
+    <symbol id="icon-logo" viewBox="0 0 24 24">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+        <circle cx="12" cy="12" r="3"/>
+    </symbol>
+
+    <symbol id="icon-home" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="1"/>
+        <rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/>
+        <rect x="14" y="14" width="7" height="7" rx="1"/>
+    </symbol>
+
+    <symbol id="icon-camera" viewBox="0 0 24 24">
+        <path d="M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10H2V9a2 2 0 0 1 2-2Z"/>
+        <circle cx="12" cy="13" r="4"/>
+    </symbol>
+
+    <symbol id="icon-mic" viewBox="0 0 24 24">
+        <rect x="9" y="2" width="6" height="13" rx="3"/>
+        <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>
+    </symbol>
+
+    <symbol id="icon-text" viewBox="0 0 24 24">
+        <path d="M5 5h14M5 10h14M5 15h14M5 20h9"/>
+    </symbol>
+
+    <symbol id="icon-settings" viewBox="0 0 24 24">
+        <path d="M4 6h16M4 12h16M4 18h16"/>
+        <circle cx="8" cy="6" r="2"/>
+        <circle cx="16" cy="12" r="2"/>
+        <circle cx="10" cy="18" r="2"/>
+    </symbol>
+
+    <symbol id="icon-volume" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+        <path d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/>
+    </symbol>
+
+    <symbol id="icon-play" viewBox="0 0 24 24">
+        <path d="m8 5 12 7-12 7Z"/>
+    </symbol>
+
+    <symbol id="icon-pause" viewBox="0 0 24 24">
+        <path d="M9 5v14M15 5v14"/>
+    </symbol>
+
+    <symbol id="icon-repeat" viewBox="0 0 24 24">
+        <path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/>
+    </symbol>
+
+    <symbol id="icon-stop" viewBox="0 0 24 24">
+        <rect x="6" y="6" width="12" height="12" rx="1"/>
+    </symbol>
+
+    <symbol id="icon-info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 11v6M12 7v.2"/>
+    </symbol>
+
+    <symbol id="icon-close" viewBox="0 0 24 24">
+        <path d="m6 6 12 12M18 6 6 18"/>
+    </symbol>
+
+</svg>
+
+
+<a class="skip-link" href="#main">
+    Skip to main content
+</a>
+
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+
+    <a class="brand" href="#main">
+        <span class="brand-mark">
+            <svg class="icon" aria-hidden="true">
+                <use href="#icon-logo"></use>
+            </svg>
+        </span>
+
+        <span class="brand-name">VisionVoice</span>
+    </a>
+
+    <nav class="navigation" aria-label="Main navigation">
+
+        <p class="nav-label">Workspace</p>
+
+        <a class="nav-link active" href="#main">
+            <svg class="icon" aria-hidden="true">
+                <use href="#icon-home"></use>
+            </svg>
+            Overview
+        </a>
+
+        <a class="nav-link" href="#cameraSection">
+            <svg class="icon" aria-hidden="true">
+                <use href="#icon-camera"></use>
+            </svg>
+            Camera
+        </a>
+
+        <a class="nav-link" href="#voiceSection">
+            <svg class="icon" aria-hidden="true">
+                <use href="#icon-mic"></use>
+            </svg>
+            Voice assistant
+        </a>
+
+        <a class="nav-link" href="#descriptionSection">
+            <svg class="icon" aria-hidden="true">
+                <use href="#icon-text"></use>
+            </svg>
+            Scene description
+        </a>
+
+        <p class="nav-label settings-label">Preferences</p>
+
+        <button class="nav-link" id="settingsBtn" type="button">
+            <svg class="icon" aria-hidden="true">
+                <use href="#icon-settings"></use>
+            </svg>
+            Accessibility
+        </button>
+
+    </nav>
+
+    <div class="sidebar-bottom">
+        <p>VisionVoice</p>
+        <span>Assistive technology</span>
+    </div>
+
+</aside>
+
+
+<!-- MAIN APPLICATION -->
+<div class="app-shell">
+
+    <header class="topbar">
+
+        <span class="breadcrumb">Workspace / Overview</span>
+
+        <button class="settings-btn" id="topSettingsBtn" type="button">
+            <svg class="icon" aria-hidden="true">
+                <use href="#icon-settings"></use>
+            </svg>
+            Settings
+        </button>
+
+    </header>
+
+
+    <main class="main-container" id="main">
+
+        <section class="page-intro">
+
+            <div>
+                <h1>Explore your surroundings</h1>
+                <p>Understand your environment through vision and sound.</p>
+            </div>
+
+        </section>
+
+
+        <div class="workspace-grid">
+
+            <!-- VOICE ASSISTANT -->
+            
+<section class="voice-card panel"
+         id="voiceSection"
+         data-voice-state="off"
+         aria-labelledby="voiceTitle">
+
+    <div class="panel-heading">
+
+        <h2 id="voiceTitle">Voice assistant</h2>
+
+        <span id="voiceStatus"
+              class="status"
+              role="status">
+            Microphone off
+        </span>
+
+    </div>
+
+
+    <div class="microphone-area">
+
+        <div class="voice-orbit" aria-hidden="true">
+
+            <div class="mic-circle">
+
+                <svg class="icon">
+                    <use href="#icon-mic"></use>
+                </svg>
+
+            </div>
+
+        </div>
+
+
+        <div class="voice-wave" aria-hidden="true">
+
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+
+        </div>
+
+
+        <h3>Hey VisionVoice</h3>
+
+        <p class="wake-phrase-hint">
+            Your hands-free assistant
+        </p>
+
+
+        <div class="voice-transcript">
+
+            <span class="transcript-label">
+                Assistant status
+            </span>
+
+            <p id="voiceMessage"
+               aria-live="polite">
+
+                Enable the assistant to use your voice.
+
+            </p>
+
+        </div>
+
+
+        <button id="voiceBtn"
+                class="voice-btn"
+                type="button"
+                aria-pressed="false">
+
+            Enable Voice Assistant
+
+        </button>
+
+
+        <p class="privacy-note">
+
+            While enabled, the microphone listens for
+            your wake phrase. Recognition may use an
+            online speech service.
+
+        </p>
+
+    </div>
+
+
+    <details class="voice-command-reference">
+
+        <summary>
+            Available voice commands
+        </summary>
+
+        <div class="command-reference-content">
+
+            <h3>Camera and AR</h3>
+
+            <p>Start camera</p>
+            <p>Stop camera</p>
+            <p>Enable AR</p>
+            <p>Disable AR</p>
+
+
+            <h3>Find objects</h3>
+
+            <p>Find my bottle</p>
+            <p>Where is my phone?</p>
+            <p>Cancel search</p>
+
+
+            <h3>Understand your surroundings</h3>
+
+            <p>Describe my surroundings</p>
+            <p>What objects can you see?</p>
+            <p>What is on my left?</p>
+            <p>Repeat</p>
+
+
+            <h3>Preferences</h3>
+
+            <p>Keep it brief</p>
+            <p>More details</p>
+            <p>Enable high contrast</p>
+            <p>Increase text size</p>
+
+
+            <h3>Assistant</h3>
+
+            <p>Help</p>
+            <p>Go to sleep</p>
+
+        </div>
+
+    </details>
+
+</section>
+
+
+
+            <!-- CAMERA WORKSPACE -->
+            <section class="camera-card panel"
+                     id="cameraSection"
+                     aria-labelledby="cameraTitle">
+
+                <div class="panel-heading">
+                    <h2 id="cameraTitle">Camera workspace</h2>
+
+                    <span id="cameraStatus"
+                          class="camera-status"
+                          role="status">
+                        Camera inactive
+                    </span>
+                </div>
+
+                <div class="camera-placeholder" id="cameraPreview">
+
+                    <span class="camera-icon" aria-hidden="true">
+                        <svg class="icon">
+                            <use href="#icon-camera"></use>
+                        </svg>
+                    </span>
+
+                    <h3>No camera feed</h3>
+
+                    <p>Start your camera to explore the scene.</p>
+
+                </div>
+
+                <div class="camera-controls">
+
+                    <button id="startCameraBtn"
+                            class="secondary-btn"
+                            type="button">
+                        Start Camera
+                    </button>
+
+                    <button id="describeBtn"
+                            class="primary-btn"
+                            type="button"
+                            disabled>
+                        Describe My Surroundings
+                    </button>
+
+                </div>
+
+<div class="ar-toolbar">
+
+    <button id="arToggleBtn"
+            class="ar-toggle"
+            type="button"
+            aria-pressed="false"
+            disabled>
+
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/>
+            <rect x="8" y="8" width="8" height="8" rx="1"/>
+        </svg>
+
+        <span id="arToggleText">Enable AR</span>
+
+    </button>
+
+    <span id="arStatus" role="status">
+        Loading detection model
+    </span>
+
+</div>
+
+
+<section class="object-finder" aria-labelledby="finderTitle">
+
+    <div class="finder-heading">
+
+        <div>
+            <h3 id="finderTitle">Find an object</h3>
+            <p>Locate a specific object in your camera view.</p>
+        </div>
+
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10" cy="10" r="6"/>
+            <path d="m15 15 6 6"/>
+        </svg>
+
+    </div>
+
+    <label for="targetObject">Object to find</label>
+
+    <div class="finder-controls">
+
+        <select id="targetObject">
+            <option value="bottle">Bottle</option>
+            <option value="cell phone">Phone</option>
+            <option value="chair">Chair</option>
+            <option value="laptop">Laptop</option>
+            <option value="cup">Cup</option>
+            <option value="book">Book</option>
+            <option value="backpack">Backpack</option>
+            <option value="keyboard">Keyboard</option>
+            <option value="remote">Remote</option>
+            <option value="person">Person</option>
+        </select>
+
+        <button id="findObjectBtn"
+                class="primary-btn"
+                type="button">
+            Find Object
+        </button>
+
+    </div>
+
+    <div class="finder-feedback">
+
+        <div id="finderStatus" role="status">
+            Select an object to begin.
+        </div>
+
+        <div id="directionGuide"
+             class="direction-guide"
+             aria-hidden="true">
+
+            <span data-direction="Left">Left</span>
+            <span data-direction="Centre">Centre</span>
+            <span data-direction="Right">Right</span>
+
+        </div>
+
+    </div>
+
+    <button id="cancelFindBtn"
+            class="secondary-btn"
+            type="button"
+            hidden>
+        Cancel Search
+    </button>
+
+    <p class="finder-hint">
+        Try saying "Find my bottle" or "Find my phone".
+    </p>
+
+</section>
+
+
+<div class="ar-results">
+
+    <div class="ar-results-heading">
+
+        <h3>Detected objects</h3>
+
+        <span id="objectCount">0 objects</span>
+
+    </div>
+
+    <div id="detectedObjects" class="detected-objects">
+
+        <p class="ar-empty">
+            Enable AR to detect objects in your surroundings.
+        </p>
+
+    </div>
+
+</div>
+
+
+                <p class="camera-hint">
+                    Point your camera toward the scene you want described.
+                </p>
+
+            </section>
+
+
+            <!-- DESCRIPTION PREFERENCES -->
+            <section class="options-section panel"
+                     aria-labelledby="preferencesTitle">
+
+                <div class="panel-heading">
+                    <h2 id="preferencesTitle">Description detail</h2>
+                </div>
+
+                <p class="section-text">
+                    Choose how much information you want to hear.
+                </p>
+
+                <div class="verbosity-options">
+
+                    <button class="verbosity-btn active"
+                            type="button"
+                            data-mode="brief"
+                            aria-pressed="true">
+                        <span class="option-title">Brief</span>
+                        <span class="option-description">
+                            Essential information
+                        </span>
+                    </button>
+
+                    <button class="verbosity-btn"
+                            type="button"
+                            data-mode="normal"
+                            aria-pressed="false">
+                        <span class="option-title">Normal</span>
+                        <span class="option-description">
+                            Balanced overview
+                        </span>
+                    </button>
+
+                    <button class="verbosity-btn"
+                            type="button"
+                            data-mode="detailed"
+                            aria-pressed="false">
+                        <span class="option-title">Detailed</span>
+                        <span class="option-description">
+                            Extended description
+                        </span>
+                    </button>
+
+                </div>
+
+                <p class="voice-hint">
+                    You can also change this using your voice.
+                </p>
+
+            </section>
+
+
+            <!-- SCENE DESCRIPTION -->
+            <section class="description-card panel"
+                     id="descriptionSection"
+                     aria-labelledby="descriptionTitle">
+
+                <div class="panel-heading">
+
+                    <h2 id="descriptionTitle">Scene description</h2>
+
+                    <span id="descriptionStatus"
+                          class="status"
+                          role="status">
+                        Waiting
+                    </span>
+
+                </div>
+
+                <div class="description-content">
+
+                    <svg class="icon description-icon"
+                         aria-hidden="true">
+                        <use href="#icon-text"></use>
+                    </svg>
+
+                    <p id="description" aria-live="polite">
+                        Your surroundings will be described here. Start your camera and select Describe My Surroundings to begin.
+                    </p>
+
+                </div>
+
+                <div class="audio-section">
+
+                    <div class="audio-label">
+                        <svg class="icon" aria-hidden="true">
+                            <use href="#icon-volume"></use>
+                        </svg>
+                        Audio playback
+                    </div>
+
+                    <div class="audio-controls">
+
+                        <button id="playBtn" type="button" disabled>
+                            <svg class="icon" aria-hidden="true">
+                                <use href="#icon-play"></use>
+                            </svg>
+                            Play
+                        </button>
+
+                        <button id="pauseBtn" type="button" disabled>
+                            <svg class="icon" aria-hidden="true">
+                                <use href="#icon-pause"></use>
+                            </svg>
+                            Pause
+                        </button>
+
+                        <button id="repeatBtn" type="button" disabled>
+                            <svg class="icon" aria-hidden="true">
+                                <use href="#icon-repeat"></use>
+                            </svg>
+                            Repeat
+                        </button>
+
+                        <button id="stopBtn" type="button" disabled>
+                            <svg class="icon" aria-hidden="true">
+                                <use href="#icon-stop"></use>
+                            </svg>
+                            Stop
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </div>
+
+
+        <div class="safety-note" role="note">
+
+            <svg class="icon" aria-hidden="true">
+                <use href="#icon-info"></use>
+            </svg>
+
+            <p>
+                VisionVoice may provide incomplete or inaccurate descriptions.
+                Do not rely on it as your only source of navigation
+                or safety information.
+            </p>
+
+        </div>
+
+        <footer>
+            VisionVoice — Designed for accessible interaction
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- ACCESSIBILITY SETTINGS -->
+<dialog id="accessibilityDialog"
+        aria-labelledby="settingsTitle">
+
+    <div class="dialog-heading">
+
+        <div>
+            <h2 id="settingsTitle">Accessibility</h2>
+            <p>Personalize your workspace.</p>
+        </div>
+
+        <button id="closeSettingsBtn"
+                class="icon-button"
+                type="button"
+                aria-label="Close settings">
+
+            <svg class="icon" aria-hidden="true">
+                <use href="#icon-close"></use>
+            </svg>
+
+        </button>
+
+    </div>
+
+
+    <fieldset class="settings-group">
+
+        <legend>Appearance</legend>
+
+        <label class="setting-option">
+            <input type="radio" name="theme" value="light" checked>
+            Light
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="theme" value="dark">
+            Dark
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="theme" value="contrast">
+            High contrast
+        </label>
+
+    </fieldset>
+
+
+    <fieldset class="settings-group">
+
+        <legend>Text size</legend>
+
+        <label class="setting-option">
+            <input type="radio" name="textSize" value="standard" checked>
+            Standard
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="textSize" value="large">
+            Large
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="textSize" value="extra-large">
+            Extra large
+        </label>
+
+    </fieldset>
+
+    <p class="settings-note" role="status" id="settingsMessage">
+        Your preferences are saved automatically.
+    </p>
+
+    <button class="primary-btn done-btn"
+            id="doneSettingsBtn"
+            type="button">
+        Done
+    </button>
+
+</dialog>
+
+
+<!-- Object detection libraries -->
+
+<script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+
+<script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+
+
+<!-- VisionVoice application modules -->
+
+<script defer src="{{ url_for('static', filename='script.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='accessibility.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='spatial.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='ar.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='finder.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='commands.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='voice.js') }}"></script>
+
+
+</body>
+</html>
