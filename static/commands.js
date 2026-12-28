@@ -182,6 +182,50 @@
 
         let command = normalize(text);
 
+        // Understand scene description requests with contextual preferences.
+
+const isDescriptionRequest =
+    /\b(describe|description|analyse|analyze)\b/.test(command) ||
+    /\b(what is around me|whats around me|what do you see|what is in front of me|whats in front of me)\b/.test(command);
+
+if (isDescriptionRequest) {
+
+    let mode = null;
+
+    if (/\b(brief|briefly|short|shortly|concise|quick summary|less detail|less details)\b/.test(command)) {
+
+        mode = "brief";
+
+    } else if (/\b(detailed|detail|details|thorough|thoroughly|in depth|comprehensive)\b/.test(command)) {
+
+        mode = "detailed";
+
+    } else if (/\b(normal|standard|moderate)\b/.test(command)) {
+
+        mode = "normal";
+
+    }
+
+    // Only handle requests that specify a description preference.
+    // Other commands continue through the existing parser.
+
+    if (
+        mode &&
+        !/^(cancel|stop)\b/.test(command) &&
+        !/^(repeat|play)\b/.test(command) &&
+        !/^(brief|normal|detailed) (mode|description)$/.test(command)
+    ) {
+
+        return {
+            intent: "describe_with_mode",
+            argument: mode,
+            original: text
+        };
+
+    }
+
+}
+
         command = command
             .replace(/^please\s+/, "")
             .replace(/\s+please$/, "")
@@ -453,11 +497,20 @@
                 break;
 
 
-            case "describe":
+            case "describe_with_mode":
 
-                await app.describeScene();
+    app.setVerbosity(parsed.argument, false);
 
-                break;
+    await app.describeScene();
+
+    break;
+
+
+case "describe":
+
+    await app.describeScene();
+
+    break;
 
 
             case "cancel_analysis":
