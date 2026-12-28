@@ -28,14 +28,10 @@
     let previousFocus = null;
 
 
-    // READ SAVED PREFERENCES
+    function showMessage(message) {
 
-    function readPreference(key, fallback) {
-
-        try {
-            return localStorage.getItem(key) || fallback;
-        } catch {
-            return fallback;
+        if (settingsMessage) {
+            settingsMessage.textContent = message;
         }
 
     }
@@ -48,13 +44,11 @@
         try {
             localStorage.setItem(key, value);
 
-            settingsMessage.textContent =
-                "Your preferences are saved automatically.";
+            showMessage("Your preferences are saved automatically.");
 
         } catch {
 
-            settingsMessage.textContent =
-                "Preference applied for this session.";
+            showMessage("Preference applied for this session.");
 
         }
 
@@ -127,7 +121,7 @@
 
     function openSettings() {
 
-        if (dialog.open) {
+        if (!dialog || dialog.open) {
             return;
         }
 
@@ -135,7 +129,7 @@
 
         dialog.showModal();
 
-        closeSettingsBtn.focus();
+        closeSettingsBtn?.focus();
 
     }
 
@@ -144,25 +138,25 @@
 
     function closeSettings() {
 
-        if (dialog.open) {
+        if (dialog?.open) {
             dialog.close();
         }
 
     }
 
 
-    settingsBtn.addEventListener("click", openSettings);
+    settingsBtn?.addEventListener("click", openSettings);
 
-    topSettingsBtn.addEventListener("click", openSettings);
+    topSettingsBtn?.addEventListener("click", openSettings);
 
-    closeSettingsBtn.addEventListener("click", closeSettings);
+    closeSettingsBtn?.addEventListener("click", closeSettings);
 
-    doneSettingsBtn.addEventListener("click", closeSettings);
+    doneSettingsBtn?.addEventListener("click", closeSettings);
 
 
     // RESTORE KEYBOARD FOCUS
 
-    dialog.addEventListener("close", () => {
+    dialog?.addEventListener("close", () => {
 
         if (previousFocus) {
             previousFocus.focus();
@@ -205,40 +199,83 @@
     });
 
 
-    // SIDEBAR NAVIGATION
+    // SPOKEN FEEDBACK SELECTION
 
-    const navLinks =
-        document.querySelectorAll(".navigation a");
+    function applySpeechOutput(output, save = true) {
 
-    navLinks.forEach(link => {
+        if (output !== "screen-reader") {
+            output = "voice";
+        }
 
-        link.addEventListener("click", () => {
+        root.dataset.speechOutput = output;
 
-            navLinks.forEach(item => {
+        document.querySelectorAll(
+            'input[name="speechOutput"]'
+        ).forEach(input => {
 
-                item.classList.remove("active");
-                item.removeAttribute("aria-current");
+            input.checked = input.value === output;
 
-            });
+        });
 
-            link.classList.add("active");
-            link.setAttribute("aria-current", "location");
+        if (save) {
+            savePreference("visionvoice-speech-output", output);
+        }
+
+        document.dispatchEvent(
+            new Event("visionvoice:speech-output")
+        );
+
+    }
+
+
+    function readSpeechOutput() {
+
+        try {
+            return localStorage.getItem("visionvoice-speech-output");
+        } catch {
+            return null;
+        }
+
+    }
+
+
+    document.querySelectorAll(
+        'input[name="speechOutput"]'
+    ).forEach(input => {
+
+        input.addEventListener("change", () => {
+
+            if (input.checked) {
+                applySpeechOutput(input.value);
+            }
 
         });
 
     });
 
 
-    // LOAD SAVED SETTINGS
+    // MATCH THE CONTROLS TO THE CURRENT SETTINGS
+    // The inline script in _head.html has already applied the saved
+    // or system preferences to <html>.
 
-    applyTheme(
-        readPreference("visionvoice-theme", "light"),
-        false
-    );
+    function syncControls() {
 
-    applyTextSize(
-        readPreference("visionvoice-text-size", "standard"),
-        false
-    );
+        applyTheme(root.dataset.theme, false);
+
+        applyTextSize(root.dataset.textSize, false);
+
+    }
+
+    syncControls();
+
+    applySpeechOutput(readSpeechOutput(), false);
+
+    window.addEventListener("pageshow", event => {
+
+        if (event.persisted) {
+            syncControls();
+        }
+
+    });
 
 })();

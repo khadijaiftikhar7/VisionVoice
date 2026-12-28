@@ -1,0 +1,344 @@
+/* ==========================================
+   VISIONVOICE: SHARED DESIGN TOKENS
+   Colour, type, spacing, themes, focus and
+   base elements used by both pages.
+========================================== */
+
+@font-face {
+    font-family: "Archivo Variable";
+    font-style: normal;
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    font-display: swap;
+    src: url("fonts/archivo-latin-wdth-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Atkinson Hyperlegible Next Variable";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2");
+}
+
+
+/* ==========================================
+   PALETTE AND LIGHT THEME
+========================================== */
+
+:root {
+    --navy: #10173A;
+    --navy-raised: #1B2553;
+    --charcoal: #1D1E23;
+    --off-white: #F2F0F3;
+    --off-white-sunk: #E4E0E7;
+    --pink: #FF6B9E;
+    --deep-pink: #B3124F;
+
+    color-scheme: light;
+
+    --bg: var(--off-white);
+    --surface: var(--off-white-sunk);
+    --text: var(--charcoal);
+    --muted: #55565E;
+    --rule: #7A7780;
+    --control-border: #7A7780;
+
+    --button-bg: var(--navy);
+    --button-text: var(--off-white);
+    --button-border: var(--navy);
+
+    /* Signal: VisionVoice is attending to this. */
+    --signal: var(--deep-pink);
+    --on-signal: var(--off-white);
+
+    --focus: var(--navy);
+
+    /* The camera stage is dark in every theme. */
+    --stage-bg: var(--charcoal);
+    --stage-text: var(--off-white);
+    --stage-border: var(--charcoal);
+
+    --overlay-box: var(--off-white);
+    --overlay-box-text: var(--charcoal);
+    --overlay-target: var(--pink);
+    --overlay-target-text: var(--navy);
+    --overlay-outline: var(--charcoal);
+
+    --font-display: "Archivo Variable", "Arial Narrow", Arial, sans-serif;
+    --font-body: "Atkinson Hyperlegible Next Variable", Verdana, sans-serif;
+
+    /* 1rem is 18px at the standard size. Nothing is set below
+       --text-small, which keeps all text at 16px or more. */
+    --text-small: 0.9rem;
+    --text-body: 1rem;
+    --text-lead: 1.2rem;
+    --text-heading: 1.35rem;
+
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2.5rem;
+    --space-7: 4rem;
+    --space-8: 7rem;
+
+    --target: max(48px, 2.7rem);
+}
+
+
+/* ==========================================
+   DARK THEME
+========================================== */
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg: var(--navy);
+    --surface: var(--navy-raised);
+    --text: var(--off-white);
+    --muted: #B4B8CC;
+    --rule: #7681B5;
+    --control-border: #7681B5;
+
+    --button-bg: var(--navy-raised);
+    --button-text: var(--off-white);
+    --button-border: var(--off-white);
+
+    --signal: var(--pink);
+    --on-signal: var(--navy);
+
+    --focus: var(--off-white);
+
+    /* Navy and charcoal look identical side by side. */
+    --stage-border: var(--off-white);
+}
+
+
+/* ==========================================
+   HIGH CONTRAST THEME
+========================================== */
+
+html[data-theme="contrast"] {
+    color-scheme: dark;
+
+    --bg: #000000;
+    --surface: #000000;
+    --text: #FFFFFF;
+    --muted: #FFFFFF;
+    --rule: #FFFFFF;
+    --control-border: #FFFFFF;
+
+    --button-bg: #FFFFFF;
+    --button-text: #000000;
+    --button-border: #FFFFFF;
+
+    --signal: #FFFF00;
+    --on-signal: #000000;
+
+    --focus: #00FFFF;
+
+    --stage-bg: #000000;
+    --stage-text: #FFFFFF;
+    --stage-border: #FFFFFF;
+
+    --overlay-box: #FFFFFF;
+    --overlay-box-text: #000000;
+    --overlay-target: #FFFF00;
+    --overlay-target-text: #000000;
+    --overlay-outline: #000000;
+}
+
+
+/* ==========================================
+   BASE ELEMENTS
+========================================== */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+}
+
+/* Percentages keep the reader's own browser font size working. */
+
+html {
+    font-size: 112.5%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+html[data-text-size="large"] {
+    font-size: 131%;
+}
+
+html[data-text-size="extra-large"] {
+    font-size: 156%;
+}
+
+body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+    line-height: 1.2;
+    overflow-wrap: break-word;
+}
+
+button,
+input,
+select {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+a {
+    color: inherit;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+}
+
+.icon {
+    width: 1.3em;
+    height: 1.3em;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: butt;
+    stroke-linejoin: miter;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.skip-link {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    padding: var(--space-3) var(--space-4);
+    background: var(--button-bg);
+    color: var(--button-text);
+    border: 2px solid var(--button-border);
+    font-weight: 700;
+    transform: translateY(-200%);
+}
+
+.skip-link:focus {
+    transform: none;
+    outline-offset: -6px;
+    outline-color: var(--button-text);
+}
+
+
+/* ==========================================
+   BUTTONS
+========================================== */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--target);
+    padding: var(--space-2) var(--space-4);
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--control-border);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+}
+
+.btn:hover:not(:disabled) {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+}
+
+.btn:disabled {
+    color: var(--muted);
+    border-style: dashed;
+}
+
+.btn-primary {
+    background: var(--button-bg);
+    color: var(--button-text);
+    border-color: var(--button-border);
+}
+
+.btn-primary:disabled {
+    background: transparent;
+    border-color: var(--control-border);
+}
+
+/* Reserved for "Open the demo". */
+
+.btn-signal {
+    background: var(--signal);
+    color: var(--on-signal);
+    border-color: var(--signal);
+}
+
+
+/* ==========================================
+   USER PREFERENCES
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+
+}
+
+@media (forced-colors: active) {
+
+    .btn {
+        border: 1px solid ButtonText;
+    }
+
+    :focus-visible {
+        outline-color: Highlight;
+    }
+
+}

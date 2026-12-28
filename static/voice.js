@@ -10,6 +10,9 @@ let isSpeaking = false;
     const voiceBtn =
         document.getElementById("voiceBtn");
 
+    const voiceBtnLabel =
+        document.getElementById("voiceBtnLabel");
+
     const voiceStatus =
         document.getElementById("voiceStatus");
 
@@ -18,6 +21,24 @@ let isSpeaking = false;
 
     const voiceCard =
         document.getElementById("voiceSection");
+
+    const lastHeard =
+        document.getElementById("lastHeard");
+
+    const pauseBtn =
+        document.getElementById("pauseBtn");
+
+    const stopBtn =
+        document.getElementById("stopBtn");
+
+    const soundGate =
+        document.getElementById("soundGate");
+
+    const soundGateBtn =
+        document.getElementById("soundGateBtn");
+
+    const speechOutput =
+        document.getElementById("speechOutput");
 
     const SpeechRecognition =
         window.SpeechRecognition ||
@@ -36,8 +57,74 @@ let isSpeaking = false;
     let restartTimer = null;
 
     let speechVersion = 0;
+    let speechTimer = null;
+    let currentUtterance = null;
+
+    // The message being spoken, in short pieces, and the current piece.
+    let speechParts = [];
+    let speechIndex = 0;
+    let speechPaused = false;
+
+    // Reason voice is off, shown until it is turned on again.
+    let failure = "";
+
+    let turnedOffByUser = false;
+    let awaitingFirstStart = false;
+
+    // Set when voice started before the browser allowed any sound.
+    let welcomePending = false;
 
     const COMMAND_TIMEOUT = 12000;
+
+    const WELCOME = "Voice is on. Say Hey VisionVoice to begin.";
+
+    const FAILURES = {
+
+        permission:
+            "Voice is off because the microphone is blocked. Allow the " +
+            "microphone in your browser's site settings, then press " +
+            "Turn on voice.",
+
+        microphone:
+            "Voice is off because no microphone was found. Connect a " +
+            "microphone, then press Turn on voice.",
+
+        network:
+            "Voice is off because the speech service could not be " +
+            "reached. Check your internet connection, then press " +
+            "Turn on voice.",
+
+        unsupported:
+            "Voice commands do not work in this browser. Use the " +
+            "buttons, or open this page in Chrome or Edge."
+
+    };
+
+    const FAILURE_TYPES = {
+        "not-allowed": "permission",
+        "service-not-allowed": "permission",
+        "audio-capture": "microphone",
+        "network": "network"
+    };
+
+
+    // The browser stays silent until the user has pressed something.
+
+    function soundAllowed() {
+
+        return usesScreenReader() ||
+            navigator.userActivation?.hasBeenActive !== false;
+
+    }
+
+
+    function usesScreenReader() {
+
+        return !window.speechSynthesis ||
+            document.documentElement.dataset.speechOutput ===
+                "screen-reader";
+
+    }
 
 
     // ======================================
@@ -58,17 +145,24 @@ let isSpeaking = false;
 
         let label = "Microphone off";
 
+        let message = failure ||
+            "Press Turn on voice to use voice commands.";
+
         if (enabled) {
 
             state = "standby";
 
             label = "Standby";
 
+            message = 'Say "Hey VisionVoice" to begin.';
+
             if (awake) {
 
                 state = "listening";
 
                 label = "Listening";
+
+                message = "Say a command.";
 
             }
 
@@ -78,6 +172,8 @@ let isSpeaking = false;
 
                 label = "Processing";
 
+                message = "Working on it.";
+
             }
 
             if (isSpeaking) {
@@ -85,6 +181,16 @@ let isSpeaking = false;
                 state = "speaking";
 
                 label = "Speaking";
+
+                message = "Press Escape or Stop to interrupt.";
+
+            }
+
+            if (speechPaused) {
+
+                label = "Paused";
+
+                message = "Press Play to continue.";
 
             }
 
@@ -94,23 +200,25 @@ let isSpeaking = false;
 
             voiceCard.dataset.voiceState = state;
 
+            voiceCard.toggleAttribute("data-paused", speechPaused);
+
         }
 
-        voiceStatus.textContent = label;
+        setText(voiceStatus, label);
 
-        voiceBtn.textContent = enabled
+        setText(voiceMessage, message, !enabled && !!failure);
 
-            ? "Turn Off Voice Assistant"
-
-            : "Enable Voice Assistant";
-
-        voiceBtn.setAttribute(
-
-            "aria-pressed",
-
-            String(enabled)
-
+        setText(
+            voiceBtnLabel,
+            enabled ? "Turn off voice" : "Turn on voice"
         );
+
+        stopBtn.disabled = !isSpeaking;
+
+        // VisionVoice cannot pause a screen reader. Pause stays enabled
+        // while paused so that it does not lose keyboard focus.
+
+        pauseBtn.disabled = !isSpeaking || usesScreenReader();
 
         voiceBtn.classList.toggle(
 
@@ -228,30 +336,81 @@ let isSpeaking = false;
     // TEXT TO SPEECH
     // ======================================
 
-    function speak(message) {
+    // Chrome cuts off some voices after about 15 seconds, so long text is
+    // spoken as separate pieces of about 10 seconds or less.
 
-        if (!window.speechSynthesis || !message) {
+    const MAX_PART_LENGTH = 140;
 
-            return;
+    function splitMessage(message) {
+
+        const sentences =
+            message.match(/[^.!?\n]+(?:[.!?]+(?!\s|$)[^.!?\n]+)*[.!?]*/g) ||
+            [message];
+
+        const parts = [];
+
+        for (const sentence of sentences) {
+
+            let rest = sentence.trim();
+
+            while (rest.length > MAX_PART_LENGTH) {
+
+                // Break at the last comma, or the last space, that fits.
+
+                const start = rest.slice(0, MAX_PART_LENGTH);
+
+                const comma = Math.max(
+                    start.lastIndexOf(", "),
+                    start.lastIndexOf("; "),
+                    start.lastIndexOf(": ")
+                );
+
+                const space = start.lastIndexOf(" ");
+
+                const end = comma > 40 ? comma + 1
+                    : space > 0 ? space
+                    : MAX_PART_LENGTH;
+
+                parts.push(rest.slice(0, end).trim());
+
+                rest = rest.slice(end).trim();
+
+            }
+
+            if (rest) {
+                parts.push(rest);
+            }
 
         }
 
-        clearCommandTimeout();
+        return parts;
 
-        const version = ++speechVersion;
+    }
 
-        isSpeaking = true;
 
-        suspendRecognition();
+    function finishSpeech() {
 
-        window.speechSynthesis.cancel();
+        isSpeaking = false;
 
-        window.speechSynthesis.resume();
+        speechPaused = false;
 
         updateUI();
 
-        const utterance =
-            new SpeechSynthesisUtterance(message);
+        scheduleRestart();
+
+        scheduleCommandTimeout();
+
+    }
+
+
+    function speakCurrentPart() {
+
+        const version = speechVersion;
+
+        // Chrome can drop the end event if nothing holds the utterance.
+
+        const utterance = currentUtterance =
+            new SpeechSynthesisUtterance(speechParts[speechIndex]);
 
         utterance.lang = "en-IN";
 
@@ -259,8 +418,7 @@ let isSpeaking = false;
 
         utterance.pitch = 1;
 
-
-        function finishSpeech() {
+        utterance.onend = () => {
 
             // Ignore events from cancelled speech
 
@@ -268,33 +426,146 @@ let isSpeaking = false;
                 return;
             }
 
-            isSpeaking = false;
+            speechIndex++;
 
-            updateUI();
+            if (speechIndex < speechParts.length) {
+                speakCurrentPart();
+            } else {
+                finishSpeech();
+            }
 
-            scheduleRestart();
+        };
 
-            scheduleCommandTimeout();
+        utterance.onerror = event => {
 
-        }
+            if (event.error === "not-allowed") {
+                showSoundGate();
+            }
 
+            if (version === speechVersion) {
+                finishSpeech();
+            }
 
-        utterance.onend = finishSpeech;
-
-        utterance.onerror = finishSpeech;
+        };
 
         window.speechSynthesis.speak(utterance);
 
     }
 
 
+    function speak(message) {
+
+        if (!message) {
+
+            return;
+
+        }
+
+        clearCommandTimeout();
+
+        clearTimeout(speechTimer);
+
+        speechVersion++;
+
+        isSpeaking = true;
+
+        speechPaused = false;
+
+        suspendRecognition();
+
+        window.speechSynthesis?.cancel();
+
+        updateUI();
+
+        if (usesScreenReader()) {
+
+            // Clearing first makes a repeated message announce again.
+            // The microphone stays off for about as long as the
+            // message takes to read.
+
+            speechOutput.textContent = "";
+
+            speechTimer = setTimeout(() => {
+
+                speechOutput.textContent = message;
+
+                speechTimer = setTimeout(
+                    finishSpeech,
+                    Math.min(12000, 800 + message.length * 55)
+                );
+
+            }, 100);
+
+            return;
+
+        }
+
+
+        speechParts = splitMessage(message);
+
+        speechIndex = 0;
+
+        speakCurrentPart();
+
+    }
+
+
+    // Pausing stops the voice and remembers the current piece. The
+    // browser's own pause() is not used: it also blocks later speech, and
+    // some browsers cannot resume from it.
+
+    function pauseSpeaking() {
+
+        if (!isSpeaking || speechPaused || usesScreenReader()) {
+            return;
+        }
+
+        speechPaused = true;
+
+        speechVersion++;
+
+        window.speechSynthesis.cancel();
+
+        updateUI();
+
+    }
+
+
+    // Returns false when nothing was paused.
+
+    function resumeSpeaking() {
+
+        if (!speechPaused) {
+            return false;
+        }
+
+        speechPaused = false;
+
+        updateUI();
+
+        speakCurrentPart();
+
+        return true;
+
+    }
+
+
+    pauseBtn.addEventListener("click", pauseSpeaking);
+
+
     function stopSpeaking() {
 
         speechVersion++;
 
+        clearTimeout(speechTimer);
+
         window.speechSynthesis?.cancel();
 
+        speechOutput.textContent = "";
+
         isSpeaking = false;
+
+        speechPaused = false;
 
         updateUI();
 
@@ -314,9 +585,6 @@ let isSpeaking = false;
         awake = false;
 
         clearCommandTimeout();
-
-        voiceMessage.textContent =
-            'Say "Hey VisionVoice" to activate commands.';
 
         updateUI();
 
@@ -341,9 +609,6 @@ let isSpeaking = false;
 
         awake = true;
 
-        voiceMessage.textContent =
-            "Listening for your command.";
-
         updateUI();
 
         speak("I'm listening.");
@@ -363,14 +628,13 @@ let isSpeaking = false;
 
         clearCommandTimeout();
 
-awake = true;
+        awake = true;
 
-processing = true;
+        processing = true;
 
         suspendRecognition();
 
-        voiceMessage.textContent =
-            `You said: ${command}`;
+        setText(lastHeard, `You said: ${command}`);
 
         updateUI();
 
@@ -399,15 +663,16 @@ processing = true;
                 "I could not complete that action. Please try again."
             );
 
-       } finally {
+        } finally {
 
-    processing = false;
+            processing = false;
 
-    updateUI();
+            updateUI();
 
-    scheduleRestart();
+            scheduleRestart();
 
-}
+        }
+
     }
 
 
@@ -445,6 +710,14 @@ processing = true;
             updateUI();
 
             scheduleCommandTimeout();
+
+            if (awaitingFirstStart) {
+
+                awaitingFirstStart = false;
+
+                welcome();
+
+            }
 
         };
 
@@ -508,6 +781,8 @@ processing = true;
 
                     } else {
 
+                        setText(lastHeard, "You said: Hey VisionVoice");
+
                         activate();
 
                     }
@@ -555,37 +830,24 @@ processing = true;
 
         recognition.onerror = event => {
 
-            console.warn(
-                "Recognition error:",
-                event.error
-            );
+            // "aborted" is VisionVoice pausing the microphone itself.
 
             if (
-
-                event.error === "not-allowed" ||
-
-                event.error === "service-not-allowed" ||
-
-                event.error === "audio-capture" ||
-
-                event.error === "network"
-
+                event.error !== "aborted" &&
+                event.error !== "no-speech"
             ) {
 
-                enabled = false;
+                console.warn(
+                    "Recognition error:",
+                    event.error
+                );
 
-                awake = false;
+            }
 
-                clearCommandTimeout();
+            const type = FAILURE_TYPES[event.error];
 
-                clearTimeout(restartTimer);
-
-                voiceMessage.textContent =
-                    "Voice recognition is unavailable. " +
-                    "Check microphone permission and internet connection.";
-
-                updateUI();
-
+            if (type && enabled) {
+                failVoice(type);
             }
 
         };
@@ -594,10 +856,213 @@ processing = true;
 
         voiceBtn.disabled = true;
 
-        voiceMessage.textContent =
-            "Voice recognition is not supported by this browser.";
+        failure = FAILURES.unsupported;
 
     }
+
+
+    // Voice stopped by itself: say why, and what to do next.
+
+    function failVoice(type) {
+
+        enabled = false;
+
+        awake = false;
+
+        awaitingFirstStart = false;
+
+        welcomePending = false;
+
+        failure = FAILURES[type];
+
+        clearCommandTimeout();
+
+        clearTimeout(restartTimer);
+
+        updateUI();
+
+        speak(failure);
+
+    }
+
+
+    // ======================================
+    // TURN ON VOICE AND SOUND BUTTON
+    // ======================================
+
+    function showSoundGate() {
+
+        soundGate.hidden = false;
+
+        if (!recognition) {
+
+            setText(
+                document.getElementById("soundGateLabel"),
+                "Turn on sound"
+            );
+
+            setText(
+                document.getElementById("soundGateNote"),
+                "The page stays silent until you press this."
+            );
+
+        }
+
+    }
+
+
+    function hideSoundGate() {
+
+        if (soundGate.contains(document.activeElement)) {
+            voiceCard.focus();
+        }
+
+        soundGate.hidden = true;
+
+    }
+
+
+    function welcome() {
+
+        if (soundAllowed()) {
+
+            welcomePending = false;
+
+            hideSoundGate();
+
+            speak(WELCOME);
+
+        } else {
+
+            welcomePending = true;
+
+            showSoundGate();
+
+        }
+
+    }
+
+
+    // Any first press unlocks sound, not only the button.
+
+    function onFirstPress() {
+
+        if (navigator.userActivation?.hasBeenActive === false) {
+            return;
+        }
+
+        document.removeEventListener("click", onFirstPress);
+
+        document.removeEventListener("keyup", onFirstPress);
+
+        if (welcomePending && enabled) {
+            welcome();
+        }
+
+    }
+
+    document.addEventListener("click", onFirstPress);
+
+    document.addEventListener("keyup", onFirstPress);
+
+
+    soundGateBtn.addEventListener("click", () => {
+
+        welcomePending = false;
+
+        hideSoundGate();
+
+        if (!recognition) {
+
+            speak("Sound is on. " + FAILURES.unsupported);
+
+        } else if (!enabled) {
+
+            enableVoice();
+
+        } else if (!isSpeaking) {
+
+            speak(WELCOME);
+
+        }
+
+    });
+
+
+    // Start listening without a press only if the user has already
+    // allowed the microphone. Otherwise offer the button.
+
+    async function startIfAllowed() {
+
+        let permission = "prompt";
+
+        try {
+
+            const result = await navigator.permissions.query({
+                name: "microphone"
+            });
+
+            permission = result.state;
+
+        } catch {
+
+            // Some browsers cannot say. Ask with the button instead.
+
+        }
+
+        if (enabled) {
+            return;
+        }
+
+        if (recognition && permission === "granted") {
+
+            enableVoice();
+
+        } else if (recognition || !soundAllowed()) {
+
+            showSoundGate();
+
+        }
+
+    }
+
+
+    // ======================================
+    // STOP WITH THE ESCAPE KEY
+    // ======================================
+
+    document.addEventListener("keydown", event => {
+
+        if (
+            event.key !== "Escape" ||
+            event.defaultPrevented ||
+            document.querySelector("dialog[open]")
+        ) {
+            return;
+        }
+
+        if (window.VisionApp.isAnalyzing()) {
+
+            window.VisionApp.cancelAnalysis();
+
+        } else if (isSpeaking) {
+
+            stopSpeaking();
+
+        }
+
+    });
+
+
+    // Changing who does the talking ends the current message.
+
+    document.addEventListener("visionvoice:speech-output", () => {
+
+        if (isSpeaking) {
+            stopSpeaking();
+        }
+
+    });
 
 
     // ======================================
@@ -606,10 +1071,7 @@ processing = true;
 
     function enableVoice() {
 
-        if (!recognition) {
-
-            voiceMessage.textContent =
-                "Speech recognition is unavailable.";
+        if (!recognition || enabled) {
 
             return;
 
@@ -619,8 +1081,11 @@ processing = true;
 
         awake = false;
 
-        voiceMessage.textContent =
-            'Say "Hey VisionVoice" to begin.';
+        failure = "";
+
+        turnedOffByUser = false;
+
+        awaitingFirstStart = true;
 
         updateUI();
 
@@ -639,6 +1104,10 @@ processing = true;
 
         awake = false;
 
+        awaitingFirstStart = false;
+
+        welcomePending = false;
+
         clearCommandTimeout();
 
         clearTimeout(restartTimer);
@@ -647,11 +1116,6 @@ processing = true;
 
         stopSpeaking();
 
-        voiceMessage.textContent =
-            "Voice assistant is turned off.";
-
-        updateUI();
-
     }
 
 
@@ -659,9 +1123,13 @@ processing = true;
 
         if (enabled) {
 
+            turnedOffByUser = true;
+
             disableVoice();
 
         } else {
+
+            hideSoundGate();
 
             enableVoice();
 
@@ -681,6 +1149,8 @@ processing = true;
         speak,
 
         stopSpeaking,
+
+        resumeSpeaking,
 
         standby,
 
@@ -704,17 +1174,25 @@ processing = true;
     });
 
 
+    // Back can show this page again from the browser's memory.
+
+    window.addEventListener("pageshow", event => {
+
+        if (!event.persisted) {
+            return;
+        }
+
+        updateUI();
+
+        if (!turnedOffByUser) {
+            startIfAllowed();
+        }
+
+    });
+
+
     updateUI();
 
-// Attempt to activate wake-phrase standby
-// when the application opens.
-
-window.addEventListener("load", () => {
-
-    if (recognition) {
-        enableVoice();
-    }
-
-});
+    window.addEventListener("load", startIfAllowed);
 
 })();

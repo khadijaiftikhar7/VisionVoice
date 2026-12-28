@@ -11,6 +11,9 @@
     const findObjectBtn =
         document.getElementById("findObjectBtn");
 
+    const findObjectLabel =
+        document.getElementById("findObjectLabel");
+
     const cancelFindBtn =
         document.getElementById("cancelFindBtn");
 
@@ -29,6 +32,12 @@
 
     let lastAnnouncement = "";
     let lastAnnouncementTime = 0;
+
+    // Set once a found object leaves the view, until that is spoken.
+    let lossPending = false;
+
+    // Set while a search waits for the camera and AR.
+    let pendingSearch = null;
 
     const REQUIRED_FRAMES = 3;
     const ANNOUNCEMENT_DELAY = 4000;
@@ -70,9 +79,48 @@
     };
 
 
+    // "cell phone" is the detector's name. People say "phone".
+
+    function displayName(target) {
+
+        return target === "cell phone" ? "phone" : target;
+
+    }
+
+
+    function resolveTarget(objectName) {
+
+        const name = String(objectName).toLowerCase().trim();
+
+        return Object.hasOwn(objectAliases, name)
+            ? objectAliases[name]
+            : null;
+
+    }
+
+
+    function supportedNames() {
+
+        const names = [
+            ...new Set(Object.values(objectAliases))
+        ].map(displayName);
+
+        return names.slice(0, -1).join(", ") + " or " + names.at(-1);
+
+    }
+
+
     // ======================================
     // SPOKEN FEEDBACK
     // ======================================
+
+    function speechBusy() {
+
+        return window.speechSynthesis?.speaking ||
+            (typeof isSpeaking !== "undefined" && isSpeaking);
+
+    }
+
 
     function announce(message) {
 
@@ -106,43 +154,103 @@
     // START OBJECT SEARCH
     // ======================================
 
-    function startSearch(objectName) {
+    // Turns on the camera and AR if they are off. Returns false if that
+    // failed or the search was cancelled meanwhile.
 
-        const normalized = objectName
-            .toLowerCase()
-            .trim();
+    async function prepareCamera(target) {
 
-        const target = objectAliases[normalized];
+        const search = {
+
+            // Cancelling the search turns off a camera it turned on.
+            startedCamera:
+                pendingSearch?.startedCamera ||
+                !window.VisionApp.isCameraActive()
+
+        };
+
+        pendingSearch = search;
+
+        const message =
+            `Getting the camera ready to find the ${displayName(target)}.`;
+
+        setText(finderStatus, message);
+
+        cancelFindBtn.hidden = false;
+
+        // Usually ready at once. Speak only if there is a wait.
+
+        const waiting = setTimeout(() => {
+
+            if (pendingSearch === search) {
+                announce(message);
+            }
+
+        }, 1200);
+
+        const ready = await window.VisionAR.ensure(
+            () => pendingSearch !== search
+        );
+
+        clearTimeout(waiting);
+
+        // Cancelled, or replaced by a newer search.
+
+        if (pendingSearch !== search) {
+            return false;
+        }
+
+        pendingSearch = null;
+
+        if (!ready) {
+
+            hideCancelButton();
+
+            setText(
+                finderStatus,
+                window.VisionApp.isCameraActive()
+                    ? "Object detection is not ready. Please try again."
+                    : "The camera is needed to find an object."
+            );
+
+        }
+
+        return ready;
+
+    }
+
+
+    async function startSearch(objectName) {
+
+        const target = resolveTarget(objectName);
 
         if (!target) {
 
-            finderStatus.textContent =
-                "This object is not supported by the finder.";
+            const message =
+                `I cannot find ${objectName}. ` +
+                `I can look for a ${supportedNames()}.`;
 
-            announce(
-                "That object is not supported by the finder."
-            );
+            setText(finderStatus, message);
 
-            return;
-
-        }
-
-        if (!window.VisionAR?.isActive()) {
-
-            finderStatus.textContent =
-                "Start your camera and enable AR first.";
-
-            announce(
-                "Please start your camera and enable AR first."
-            );
+            announce(message);
 
             return;
 
         }
-
-        activeTarget = target;
 
         targetObject.value = target;
+
+        if (
+            !window.VisionAR.isActive() &&
+            !await prepareCamera(target)
+        ) {
+            return;
+        }
+
+        // This search replaces any that is still waiting.
+
+        pendingSearch = null;
+
+        activeTarget = target;
 
         stableDirection = null;
         candidateDirection = null;
@@ -153,17 +261,21 @@
         lastAnnouncement = "";
         lastAnnouncementTime = 0;
 
+        lossPending = false;
+
         updateDirection(null);
 
-        finderStatus.textContent =
-            `Searching for ${target}...`;
+        setText(
+            finderStatus,
+            `Searching for ${displayName(target)}.`
+        );
 
         cancelFindBtn.hidden = false;
 
-        findObjectBtn.textContent = "Search Again";
+        setText(findObjectLabel, "Search again");
 
         announce(
-            `Searching for ${target}. Slowly move your camera.`
+            `Searching for ${displayName(target)}. Slowly move your camera.`
         );
 
     }
@@ -173,9 +285,30 @@
     // CANCEL OBJECT SEARCH
     // ======================================
 
+    function hideCancelButton() {
+
+        // Do not leave keyboard focus on a hidden button.
+
+        if (document.activeElement === cancelFindBtn) {
+            findObjectBtn.focus();
+        }
+
+        cancelFindBtn.hidden = true;
+
+    }
+
+
     function stopSearch(withSpeech = true) {
 
+        const startedCamera = pendingSearch?.startedCamera;
+
+        pendingSearch = null;
+
         activeTarget = null;
+
+        if (startedCamera) {
+            window.VisionApp.stopCamera();
+        }
 
         stableDirection = null;
         candidateDirection = null;
@@ -186,14 +319,18 @@
         lastAnnouncement = "";
         lastAnnouncementTime = 0;
 
+        lossPending = false;
+
         updateDirection(null);
 
-        finderStatus.textContent =
-            "Search stopped. Select an object to begin.";
+        setText(
+            finderStatus,
+            "Search stopped. Select an object to begin."
+        );
 
-        cancelFindBtn.hidden = true;
+        hideCancelButton();
 
-        findObjectBtn.textContent = "Find Object";
+        setText(findObjectLabel, "Find");
 
         if (withSpeech) {
             announce("Object search stopped.");
@@ -206,6 +343,17 @@
     // PROCESS LIVE DETECTIONS
     // ======================================
 
+    // The finder and the overlay share this, so a highlighted box and the
+    // status always agree. VisionSpatial has already removed anything
+    // below its confidence threshold.
+
+    function isMatch(object) {
+
+        return object.label === activeTarget;
+
+    }
+
+
     function processObjects(objects) {
 
         if (!activeTarget) {
@@ -214,12 +362,7 @@
 
         // Filter objects matching the user's request.
 
-        const matches = objects.filter(object =>
-
-            object.label === activeTarget &&
-            object.confidence >= 65
-
-        );
+        const matches = objects.filter(isMatch);
 
         // No matching object detected.
 
@@ -232,13 +375,40 @@
 
             if (missingFrames >= REQUIRED_FRAMES) {
 
+                const name = displayName(activeTarget);
+
+                const lostMessage =
+                    `Lost sight of the ${name}. Move the camera slowly.`;
+
+                if (stableDirection) {
+
+                    lossPending = true;
+
+                    setText(finderStatus, lostMessage);
+
+                } else if (finderStatus.textContent !== lostMessage) {
+
+                    setText(
+                        finderStatus,
+                        `Searching for ${name}. Not visible yet.`
+                    );
+
+                }
+
                 stableDirection = null;
                 lastAnnouncement = "";
 
                 updateDirection(null);
 
-                finderStatus.textContent =
-                    `Searching for ${activeTarget}. Not visible yet.`;
+                // Wait for other speech to finish, then say it once.
+
+                if (lossPending && !speechBusy()) {
+
+                    lossPending = false;
+
+                    announce(lostMessage);
+
+                }
 
             }
 
@@ -279,6 +449,8 @@
 
         stableDirection = direction;
 
+        lossPending = false;
+
         updateDirection(stableDirection);
 
         const location = direction === "Centre"
@@ -287,19 +459,18 @@
 
             : `on the ${direction.toLowerCase()}`;
 
-        const message =
-            `${activeTarget} detected ${location} of the camera view.`;
+        const name = displayName(activeTarget);
 
-        finderStatus.textContent = message;
+        const message =
+            `${name[0].toUpperCase()}${name.slice(1)} ` +
+            `detected ${location} of the camera view.`;
+
+        setText(finderStatus, message);
 
 
         // Prevent repeated or overlapping announcements.
 
         const now = Date.now();
-
-        const speechBusy =
-            window.speechSynthesis?.speaking ||
-            (typeof isSpeaking !== "undefined" && isSpeaking);
 
         if (
 
@@ -307,7 +478,7 @@
 
             now - lastAnnouncementTime >= ANNOUNCEMENT_DELAY &&
 
-            !speechBusy
+            !speechBusy()
 
         ) {
 
@@ -373,11 +544,7 @@
             return activeTarget;
         },
 
-        matches(object) {
-
-            return object.label === activeTarget;
-
-        }
+        matches: isMatch
 
     };
 

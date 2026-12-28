@@ -1,0 +1,468 @@
+{% set page_title = "VisionVoice demo: find objects and hear your surroundings" %}
+{% set page_description = "Use your camera and voice to find an object, hear what is around you and get a description of the scene." %}
+<!DOCTYPE html>
+<html lang="en" data-page="demo" data-theme="light" data-text-size="standard">
+<head>
+    {% include "_head.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='demo.css') }}">
+</head>
+
+<body>
+
+{% include "_icons.html" %}
+
+<a class="skip-link" href="#main">Skip to main content</a>
+
+
+<header class="topbar">
+
+    <h1 class="wordmark">
+        <a href="{{ url_for('home') }}">VisionVoice</a>
+    </h1>
+
+    <button class="btn" id="topSettingsBtn" type="button">
+        <svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg>
+        Settings
+    </button>
+
+</header>
+
+
+<main id="main" tabindex="-1">
+
+    <!-- Shown by voice.js when the browser is blocking sound or the
+         microphone has not been allowed yet. -->
+    <div class="sound-gate" id="soundGate" hidden>
+
+        <button class="btn btn-primary" id="soundGateBtn" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#icon-volume"></use></svg>
+            <span id="soundGateLabel">Turn on voice and sound</span>
+        </button>
+
+        <p id="soundGateNote">
+            The page stays silent until you press this. Your browser may ask
+            to use the microphone.
+        </p>
+
+    </div>
+
+
+    <!-- VOICE -->
+    <section class="voice-strip"
+             id="voiceSection"
+             data-voice-state="off"
+             aria-labelledby="voiceTitle"
+             tabindex="-1">
+
+        <h2 class="visually-hidden" id="voiceTitle">Voice assistant</h2>
+
+        <!-- One shape per state. The CSS shows the current one. -->
+        <div class="voice-mark" aria-hidden="true">
+            <svg class="icon" data-for="off"><use href="#icon-mic-off"></use></svg>
+            <svg class="icon" data-for="standby"><use href="#icon-mic"></use></svg>
+            <svg class="icon" data-for="listening"><use href="#icon-mic"></use></svg>
+            <svg class="icon" data-for="processing"><use href="#icon-working"></use></svg>
+            <svg class="icon" data-for="speaking"><use href="#icon-volume"></use></svg>
+        </div>
+
+        <div class="voice-state">
+            <p id="voiceStatus">Microphone off</p>
+            <p id="voiceMessage">Press Turn on voice to use voice commands.</p>
+        </div>
+
+        <!-- A state animation, not a volume meter. -->
+        <div class="voice-wave" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <p id="lastHeard">Nothing heard yet.</p>
+
+        <button class="btn" id="voiceBtn" type="button">
+            <span id="voiceBtnLabel">Turn on voice</span>
+        </button>
+
+    </section>
+
+
+    <div class="workspace" id="workspace">
+
+        <!-- CAMERA -->
+        <section class="camera" id="cameraSection" aria-labelledby="cameraTitle">
+
+            <div class="section-heading">
+                <h2 id="cameraTitle">Camera</h2>
+                <p class="section-status">
+                    <span id="cameraStatus">Camera inactive</span>
+                    <span id="arStatus" role="status">Loading detection model</span>
+                </p>
+            </div>
+
+            <!-- The camera code replaces everything inside #cameraPreview,
+                 so anything else on the stage goes in this wrapper. -->
+            <div class="stage">
+
+                <div class="camera-placeholder" id="cameraPreview">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-camera"></use></svg>
+                    <h3>No camera feed</h3>
+                    <p>Start your camera to explore the scene.</p>
+                </div>
+
+                <div class="direction-guide" id="directionGuide" aria-hidden="true">
+                    <span data-direction="Left">Left</span>
+                    <span data-direction="Centre">Centre</span>
+                    <span data-direction="Right">Right</span>
+                </div>
+
+            </div>
+
+            <div class="camera-controls">
+
+                <button class="btn" id="startCameraBtn" type="button">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-camera"></use></svg>
+                    <span id="startCameraLabel">Start camera</span>
+                </button>
+
+                <button class="btn" id="arToggleBtn" type="button" disabled>
+                    <svg class="icon" aria-hidden="true"><use href="#icon-ar"></use></svg>
+                    <span id="arToggleText">Enable AR</span>
+                </button>
+
+                <button class="btn btn-primary" id="describeBtn" type="button"
+                        aria-describedby="describeNote" disabled>
+                    <svg class="icon" aria-hidden="true"><use href="#icon-volume"></use></svg>
+                    <span>Describe</span>
+                </button>
+
+                <button class="btn btn-primary" id="cancelAnalysisBtn" type="button" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+                    <span>Cancel</span>
+                </button>
+
+            </div>
+
+            <p class="note" id="describeNote">
+                Describe sends one camera image to Google Gemini.
+            </p>
+
+        </section>
+
+
+        <div class="side">
+
+            <!-- FINDER -->
+            <section class="finder" aria-labelledby="finderTitle">
+
+                <h2 id="finderTitle">Find an object</h2>
+
+                <label for="targetObject">Object to find</label>
+
+                <div class="finder-controls">
+
+                    <select id="targetObject">
+                        <option value="bottle">Bottle</option>
+                        <option value="cell phone">Phone</option>
+                        <option value="chair">Chair</option>
+                        <option value="laptop">Laptop</option>
+                        <option value="cup">Cup</option>
+                        <option value="book">Book</option>
+                        <option value="backpack">Backpack</option>
+                        <option value="keyboard">Keyboard</option>
+                        <option value="remote">Remote</option>
+                        <option value="person">Person</option>
+                    </select>
+
+                    <button class="btn btn-primary" id="findObjectBtn" type="button">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+                        <span id="findObjectLabel">Find</span>
+                    </button>
+
+                </div>
+
+                <p id="finderStatus">Select an object to begin.</p>
+
+                <button class="btn" id="cancelFindBtn" type="button" hidden>
+                    Cancel search
+                </button>
+
+            </section>
+
+
+            <!-- DETECTED OBJECTS -->
+            <section class="detected" aria-labelledby="detectedTitle">
+
+                <div class="section-heading">
+                    <h2 id="detectedTitle">Detected objects</h2>
+                    <span class="section-status" id="objectCount">0 objects</span>
+                </div>
+
+                <div class="detected-objects" id="detectedObjects">
+                    <p class="note">Enable AR to detect objects.</p>
+                </div>
+
+            </section>
+
+        </div>
+
+
+        <!-- SCENE DESCRIPTION -->
+        <section class="scene" id="descriptionSection" aria-labelledby="descriptionTitle">
+
+            <div class="section-heading">
+
+                <h2 id="descriptionTitle">Scene description</h2>
+
+                <span class="section-status" id="descriptionStatus">Waiting</span>
+
+                <div class="verbosity-options" role="group" aria-labelledby="preferencesTitle">
+
+                    <span class="visually-hidden" id="preferencesTitle">Description detail</span>
+
+                    <button class="btn verbosity-btn active" type="button"
+                            data-mode="brief" aria-pressed="true">Brief</button>
+
+                    <button class="btn verbosity-btn" type="button"
+                            data-mode="normal" aria-pressed="false">Normal</button>
+
+                    <button class="btn verbosity-btn" type="button"
+                            data-mode="detailed" aria-pressed="false">Detailed</button>
+
+                </div>
+
+            </div>
+
+            <p id="description">
+                Start your camera, then press Describe. The description appears
+                here and is read aloud.
+            </p>
+
+            <div class="audio-controls" role="group" aria-label="Description playback">
+
+                <button class="btn" id="playBtn" type="button" disabled>
+                    <svg class="icon" aria-hidden="true"><use href="#icon-play"></use></svg>
+                    Play
+                </button>
+
+                <button class="btn" id="pauseBtn" type="button" disabled>
+                    <svg class="icon" aria-hidden="true"><use href="#icon-pause"></use></svg>
+                    Pause
+                </button>
+
+                <button class="btn" id="repeatBtn" type="button" disabled>
+                    <svg class="icon" aria-hidden="true"><use href="#icon-repeat"></use></svg>
+                    Repeat
+                </button>
+
+                <button class="btn" id="stopBtn" type="button" disabled>
+                    <svg class="icon" aria-hidden="true"><use href="#icon-stop"></use></svg>
+                    Stop
+                </button>
+
+            </div>
+
+        </section>
+
+    </div>
+
+
+    <!-- VOICE COMMANDS -->
+    <section class="commands" aria-labelledby="commandsTitle">
+
+        <h2 id="commandsTitle">What you can say</h2>
+
+        <p>
+            Say "Hey VisionVoice" once, then speak normally. Press Escape to
+            stop speech or cancel a description.
+        </p>
+
+        <div class="command-groups">
+
+            <div>
+                <h3>Camera and AR</h3>
+                <ul>
+                    <li>Start camera</li>
+                    <li>Stop camera</li>
+                    <li>Enable AR</li>
+                    <li>Disable AR</li>
+                </ul>
+            </div>
+
+            <div>
+                <h3>Find objects</h3>
+                <ul>
+                    <li>Find my bottle</li>
+                    <li>Where is my phone?</li>
+                    <li>Cancel search</li>
+                </ul>
+            </div>
+
+            <div>
+                <h3>Your surroundings</h3>
+                <ul>
+                    <li>Describe my surroundings</li>
+                    <li>What objects can you see?</li>
+                    <li>What is on my left?</li>
+                    <li>Repeat</li>
+                </ul>
+            </div>
+
+            <div>
+                <h3>Preferences</h3>
+                <ul>
+                    <li>Keep it brief</li>
+                    <li>More details</li>
+                    <li>Enable high contrast</li>
+                    <li>Increase text size</li>
+                </ul>
+            </div>
+
+            <div>
+                <h3>Assistant</h3>
+                <ul>
+                    <li>Help</li>
+                    <li>Go to sleep</li>
+                </ul>
+            </div>
+
+        </div>
+
+        <p class="note">
+            While voice is on, the microphone listens for your wake phrase.
+            Recognition may use your browser's online speech service.
+        </p>
+
+    </section>
+
+
+    <section class="safety" aria-labelledby="safetyTitle">
+
+        <h2 id="safetyTitle">Before you rely on it</h2>
+
+        <p>
+            VisionVoice may provide incomplete or inaccurate descriptions.
+            Do not rely on it as your only source of navigation or safety
+            information.
+        </p>
+
+        <button class="btn" id="settingsBtn" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg>
+            Change display and speech settings
+        </button>
+
+    </section>
+
+</main>
+
+
+<!-- In screen reader mode, and only then, speak() writes here. -->
+<div class="visually-hidden" id="speechOutput" aria-live="polite"></div>
+
+
+<!-- SETTINGS -->
+<dialog id="accessibilityDialog" aria-labelledby="settingsTitle">
+
+    <div class="dialog-heading">
+
+        <h2 id="settingsTitle">Settings</h2>
+
+        <button class="btn" id="closeSettingsBtn" type="button" aria-label="Close settings">
+            <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+        </button>
+
+    </div>
+
+
+    <fieldset class="settings-group">
+
+        <legend>Appearance</legend>
+
+        <label class="setting-option">
+            <input type="radio" name="theme" value="light" checked>
+            Light
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="theme" value="dark">
+            Dark
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="theme" value="contrast">
+            High contrast
+        </label>
+
+    </fieldset>
+
+
+    <fieldset class="settings-group">
+
+        <legend>Text size</legend>
+
+        <label class="setting-option">
+            <input type="radio" name="textSize" value="standard" checked>
+            Standard
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="textSize" value="large">
+            Large
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="textSize" value="extra-large">
+            Extra large
+        </label>
+
+    </fieldset>
+
+
+    <fieldset class="settings-group">
+
+        <legend>Spoken feedback</legend>
+
+        <label class="setting-option">
+            <input type="radio" name="speechOutput" value="voice" checked>
+            VisionVoice voice
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="speechOutput" value="screen-reader">
+            My screen reader
+        </label>
+
+        <p class="note">
+            Choose My screen reader if you use NVDA, JAWS, VoiceOver or
+            TalkBack, so that you do not hear everything twice.
+        </p>
+
+    </fieldset>
+
+
+    <p class="note" role="status" id="settingsMessage">
+        Your preferences are saved automatically.
+    </p>
+
+    <button class="btn btn-primary" id="doneSettingsBtn" type="button">Done</button>
+
+</dialog>
+
+
+<!-- VisionVoice application modules. ar.js loads the object detection
+     library after the page, so the buttons never wait for it. -->
+
+<script defer src="{{ url_for('static', filename='script.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='accessibility.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='spatial.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='ar.js') }}"
+        data-vendor="{{ url_for('static', filename='vendor/') }}"></script>
+
+<script defer src="{{ url_for('static', filename='finder.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='commands.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='voice.js') }}"></script>
+
+</body>
+</html>

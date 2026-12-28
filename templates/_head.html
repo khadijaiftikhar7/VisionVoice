@@ -1,0 +1,66 @@
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<title>{{ page_title }}</title>
+<meta name="description" content="{{ page_description }}">
+
+{# Applies the saved theme and text size before the CSS paints, so the page
+   never flashes the wrong theme. The landing page is navy unless the visitor
+   uses high contrast. #}
+<script>
+window.visionvoiceApplyPreferences = function () {
+
+    var root = document.documentElement;
+    var landing = root.dataset.page === "landing";
+
+    function saved(key, allowed) {
+        try {
+            var value = localStorage.getItem(key);
+            return allowed.indexOf(value) === -1 ? null : value;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function prefers(query) {
+        return window.matchMedia && matchMedia(query).matches;
+    }
+
+    var theme = saved("visionvoice-theme", ["light", "dark", "contrast"]);
+
+    if (!theme) {
+        theme = prefers("(prefers-contrast: more)") ? "contrast"
+            : prefers("(prefers-color-scheme: dark)") ? "dark"
+            : "light";
+    }
+
+    if (landing && theme !== "contrast") {
+        theme = "dark";
+    }
+
+    root.dataset.theme = theme;
+
+    root.dataset.textSize = saved(
+        "visionvoice-text-size",
+        ["standard", "large", "extra-large"]
+    ) || "standard";
+
+};
+
+visionvoiceApplyPreferences();
+
+// The Back button can restore an old copy of the page from memory.
+window.addEventListener("pageshow", function (event) {
+    if (event.persisted) {
+        visionvoiceApplyPreferences();
+    }
+});
+</script>
+
+<link rel="icon" type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2310173A' d='M0 0h32v32H0z'/%3E%3Cpath fill='none' stroke='%23F2F0F3' stroke-width='3' d='M12 5H5v7M20 5h7v7M12 27H5v-7M20 27h7v-7'/%3E%3Cpath fill='%23FF6B9E' d='M12 12h8v8h-8z'/%3E%3C/svg%3E">
+<link rel="preload" as="font" type="font/woff2" crossorigin
+      href="{{ url_for('static', filename='fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') }}">
+<link rel="preload" as="font" type="font/woff2" crossorigin
+      href="{{ url_for('static', filename='fonts/archivo-latin-wdth-normal.woff2') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='tokens.css') }}">

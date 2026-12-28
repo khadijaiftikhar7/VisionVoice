@@ -131,7 +131,12 @@
 
         {
             intent: "text_small",
-            pattern: /^(decrease text size|smaller text|standard text|reset text size)$/
+            pattern: /^(decrease text size|smaller text|make text smaller)$/
+        },
+
+        {
+            intent: "text_reset",
+            pattern: /^(standard text|reset text size)$/
         },
 
         {
@@ -182,71 +187,12 @@
 
 
     // ======================================
-    // AUTOMATIC CAMERA AND AR ACTIVATION
+    // LIVE DETECTIONS
     // ======================================
-
-    async function ensureAR() {
-
-        if (!window.VisionApp.isCameraActive()) {
-
-            const success =
-                await window.VisionApp.startCamera();
-
-            if (!success) {
-                return false;
-            }
-
-        }
-
-        if (window.VisionAR?.isActive()) {
-            return true;
-        }
-
-        const deadline = Date.now() + 30000;
-
-        // Wait until both camera and model are ready
-
-        while (Date.now() < deadline) {
-
-            const button =
-                document.getElementById("arToggleBtn");
-
-            if (
-                button &&
-                !button.disabled &&
-                window.VisionAR
-            ) {
-
-                window.VisionAR.start();
-
-                if (window.VisionAR.isActive()) {
-
-                    return true;
-
-                }
-
-            }
-
-            if (!window.VisionApp.isCameraActive()) {
-                return false;
-            }
-
-            await sleep(250);
-
-        }
-
-        speak(
-            "Object detection is not ready. Please try again."
-        );
-
-        return false;
-
-    }
-
 
     async function getLiveObjects() {
 
-        const success = await ensureAR();
+        const success = await window.VisionAR.ensure();
 
         if (!success) {
             return null;
@@ -286,6 +232,40 @@
         );
 
         return true;
+
+    }
+
+
+    const TEXT_SIZES = ["standard", "large", "extra-large"];
+
+
+    function stepTextSize(step) {
+
+        const current = Math.max(
+            0,
+            TEXT_SIZES.indexOf(document.documentElement.dataset.textSize)
+        );
+
+        const next = TEXT_SIZES[current + step];
+
+        if (!next) {
+
+            speak(
+                step > 0
+                    ? "Text is already at the largest size."
+                    : "Text is already at the smallest size."
+            );
+
+            return;
+
+        }
+
+        changeSetting("textSize", next);
+
+        speak(
+            `Text size ${step > 0 ? "increased" : "decreased"} ` +
+            `to ${next.replace("-", " ")}.`
+        );
 
     }
 
@@ -335,7 +315,7 @@
 
             case "ar_on": {
 
-                const success = await ensureAR();
+                const success = await window.VisionAR.ensure();
 
                 if (success) {
                     speak("Object detection enabled.");
@@ -365,15 +345,9 @@
 
                 }
 
-                const ready = await ensureAR();
-
-                if (ready) {
-
-                    window.VisionFinder.start(
-                        parsed.argument
-                    );
-
-                }
+                await window.VisionFinder.start(
+                    parsed.argument
+                );
 
                 break;
 
@@ -397,8 +371,6 @@
             case "cancel_analysis":
 
                 app.cancelAnalysis();
-
-                speak("Scene analysis cancelled.");
 
                 break;
 
@@ -526,14 +498,19 @@
 
             case "text_large":
 
-                changeSetting("textSize", "large");
-
-                speak("Text size increased.");
+                stepTextSize(1);
 
                 break;
 
 
             case "text_small":
+
+                stepTextSize(-1);
+
+                break;
+
+
+            case "text_reset":
 
                 changeSetting("textSize", "standard");
 

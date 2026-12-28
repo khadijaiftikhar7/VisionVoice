@@ -32,12 +32,46 @@
 
     let latestObjects = [];
 
+    // Keeps an error on screen until the user acts.
+    let detectionFailed = false;
+    let lastVideo = null;
+    let listKey = null;
+
     const detectionInterval = 300;
+
+    // The library and the model are served by VisionVoice itself, so
+    // detection works without internet access.
+    const vendor = document.currentScript.dataset.vendor;
+
+    let modelFailed = false;
+
+    const sleep = ms =>
+        new Promise(resolve => setTimeout(resolve, ms));
 
 
     // ======================================
     // INITIALIZE OBJECT DETECTION
     // ======================================
+
+    function loadScript(url) {
+
+        return new Promise((resolve, reject) => {
+
+            const script = document.createElement("script");
+
+            script.src = url;
+
+            script.onload = resolve;
+
+            script.onerror = () =>
+                reject(new Error(`${url} failed to load.`));
+
+            document.head.appendChild(script);
+
+        });
+
+    }
+
 
     async function initializeObjectDetection() {
 
@@ -45,25 +79,24 @@
 
         try {
 
-            if (typeof tf === "undefined") {
-                throw new Error("TensorFlow.js failed to load.");
-            }
+            // COCO-SSD needs TensorFlow.js to be there first.
 
-            if (typeof cocoSsd === "undefined") {
-                throw new Error("COCO-SSD failed to load.");
-            }
+            await loadScript(vendor + "tf.min.js");
+
+            await loadScript(vendor + "coco-ssd.min.js");
 
             await tf.ready();
 
             console.log("Backend:", tf.getBackend());
 
             model = await cocoSsd.load({
-                base: "lite_mobilenet_v2"
+                base: "lite_mobilenet_v2",
+                modelUrl: vendor + "ssdlite_mobilenet_v2/model.json"
             });
 
             window.visionObjectModel = model;
 
-            arStatus.textContent = "Start camera to enable AR";
+            setText(arStatus, "Start camera to enable AR");
 
             console.log("VisionVoice AR engine ready.");
 
@@ -71,8 +104,13 @@
 
             console.error("AR initialization error:", error);
 
-            arStatus.textContent =
-                "Detection model unavailable. Refresh to retry.";
+            modelFailed = true;
+
+            setText(
+                arStatus,
+                "Detection model unavailable. Refresh to retry.",
+                true
+            );
 
         }
 
@@ -192,6 +230,29 @@
     // DRAW OBJECT BOUNDING BOXES
     // ======================================
 
+    function readOverlayStyle() {
+
+        const style = getComputedStyle(document.documentElement);
+
+        const color = name => style.getPropertyValue(name).trim();
+
+        return {
+
+            box: color("--overlay-box"),
+            boxText: color("--overlay-box-text"),
+            target: color("--overlay-target"),
+            targetText: color("--overlay-target-text"),
+            outline: color("--overlay-outline"),
+
+            // The label follows the text size setting.
+            fontSize: Math.max(16, parseFloat(style.fontSize) * 0.95),
+            fontFamily: color("--font-body")
+
+        };
+
+    }
+
+
     function drawDetections(objects, video) {
 
         createOverlay();
@@ -210,84 +271,118 @@
             height
         } = layout;
 
+        const style = readOverlayStyle();
+
+        const searching = !!window.VisionFinder?.getTarget();
+
+        const isTarget = object =>
+            searching && window.VisionFinder.matches(object);
+
         context.clearRect(0, 0, width, height);
 
-        objects.forEach(object => {
+        // Targets are drawn last so nothing covers them.
 
-            const [x, y, boxWidth, boxHeight] =
-                object.bbox;
+        [...objects]
+            .sort((a, b) => isTarget(a) - isTarget(b))
+            .forEach(object => {
 
-            const drawX = x * scale + offsetX;
-            const drawY = y * scale + offsetY;
+                const target = isTarget(object);
 
-            const drawWidth = boxWidth * scale;
-            const drawHeight = boxHeight * scale;
+                const [x, y, boxWidth, boxHeight] = object.bbox;
 
-            // Bounding box
-            const target = window.VisionFinder?.getTarget();
+                const box = [
+                    x * scale + offsetX,
+                    y * scale + offsetY,
+                    boxWidth * scale,
+                    boxHeight * scale
+                ];
 
-const isTarget =
-    window.VisionFinder?.matches(object);
+                context.globalAlpha = searching && !target ? 0.20 : 1;
 
-context.globalAlpha =
-    target && !isTarget ? 0.20 : 1;
+                // A dark outline keeps the box visible on bright video.
 
-context.strokeStyle =
-    target && isTarget ? "#FFD166" : "#B9F5C8";
-            context.lineWidth = 2.5;
+                const lineWidth = target ? 4 : 2;
 
-            context.strokeRect(
-                drawX,
-                drawY,
-                drawWidth,
-                drawHeight
-            );
+                context.strokeStyle = style.outline;
+                context.lineWidth = lineWidth + 4;
+                context.strokeRect(...box);
 
-            // Object label
-            const label =
-                `${object.label} ${object.confidence}%`;
+                context.strokeStyle = target ? style.target : style.box;
+                context.lineWidth = lineWidth;
+                context.strokeRect(...box);
 
-            context.font = "600 13px Arial";
+                // Label
 
-            const labelWidth =
-                context.measureText(label).width + 16;
+                const label = `${object.label} ${object.confidence}%`;
 
-            const labelHeight = 24;
+                context.font =
+                    `700 ${style.fontSize}px ${style.fontFamily}`;
 
-            const labelX = Math.max(
-                0,
-                Math.min(drawX, width - labelWidth)
-            );
+                context.textBaseline = "middle";
 
-            const labelY = Math.max(
-                0,
-                drawY - labelHeight
-            );
+                const labelHeight = style.fontSize * 1.6;
 
-            // Label background
-            context.fillStyle =
-    target && isTarget ? "#FFD166" : "#B9F5C8";
+                const labelWidth =
+                    context.measureText(label).width + style.fontSize;
 
-            context.fillRect(
-                labelX,
-                labelY,
-                labelWidth,
-                labelHeight
-            );
+                const labelX = Math.max(
+                    0,
+                    Math.min(box[0], width - labelWidth)
+                );
 
-            // Label text
-            context.fillStyle = "#142319";
+                const labelY = Math.max(0, box[1] - labelHeight);
 
-            context.fillText(
-                label,
-                labelX + 8,
-                labelY + 16
-            );
-            context.globalAlpha = 1;
+                context.fillStyle = style.outline;
 
-        });
+                context.fillRect(
+                    labelX - 2,
+                    labelY - 2,
+                    labelWidth + 4,
+                    labelHeight + 4
+                );
+
+                context.fillStyle = target ? style.target : style.box;
+
+                context.fillRect(
+                    labelX,
+                    labelY,
+                    labelWidth,
+                    labelHeight
+                );
+
+                context.fillStyle =
+                    target ? style.targetText : style.boxText;
+
+                context.fillText(
+                    label,
+                    labelX + style.fontSize / 2,
+                    labelY + labelHeight / 2
+                );
+
+                context.globalAlpha = 1;
+
+            });
 
     }
+
+
+    // Keep the boxes in place between detections when the window,
+    // theme or text size changes.
+
+    function redraw() {
+
+        if (arEnabled && currentVideo?.isConnected) {
+            drawDetections(latestObjects, currentVideo);
+        }
+
+    }
+
+    new ResizeObserver(redraw).observe(cameraPreview);
+
+    new MutationObserver(redraw).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme", "data-text-size"]
+    });
 
 
     // ======================================
@@ -296,30 +391,53 @@ context.strokeStyle =
 
     function updateObjectList(objects) {
 
+        // Rebuild only when the contents changed.
+
+        const key = JSON.stringify([
+            arEnabled,
+            objects.map(object => [
+                object.label,
+                object.direction,
+                object.confidence
+            ])
+        ]);
+
+        if (key === listKey) {
+            return;
+        }
+
+        listKey = key;
+
         const count = objects.length;
 
-        objectCount.textContent =
-            `${count} ${count === 1 ? "object" : "objects"}`;
-
-        const fragment = document.createDocumentFragment();
+        setText(
+            objectCount,
+            `${count} ${count === 1 ? "object" : "objects"}`
+        );
 
         if (count === 0) {
 
             const empty = document.createElement("p");
 
-            empty.className = "ar-empty";
+            empty.className = "note";
 
             empty.textContent = arEnabled
                 ? "No recognizable objects detected."
                 : "Enable AR to detect objects.";
 
-            fragment.appendChild(empty);
+            detectedObjects.replaceChildren(empty);
+
+            return;
 
         }
 
+        const list = document.createElement("ul");
+
+        list.className = "object-list";
+
         objects.forEach(object => {
 
-            const row = document.createElement("div");
+            const row = document.createElement("li");
 
             row.className = "detected-object";
 
@@ -338,13 +456,15 @@ context.strokeStyle =
             confidence.className = "object-confidence";
             confidence.textContent = `${object.confidence}%`;
 
-            row.append(name, direction, confidence);
+            // Spaces keep the words apart for screen readers.
 
-            fragment.appendChild(row);
+            row.append(name, " ", direction, " ", confidence);
+
+            list.appendChild(row);
 
         });
 
-        detectedObjects.replaceChildren(fragment);
+        detectedObjects.replaceChildren(list);
 
     }
 
@@ -363,15 +483,15 @@ context.strokeStyle =
 
         currentVideo = video;
 
+        detectionFailed = false;
+
         arEnabled = true;
 
         session++;
 
-        arToggleBtn.setAttribute("aria-pressed", "true");
-
         arToggleText.textContent = "Disable AR";
 
-        arStatus.textContent = "Live detection active";
+        setText(arStatus, "Live detection active");
 
         createOverlay();
 
@@ -392,8 +512,6 @@ context.strokeStyle =
 
         currentVideo = null;
 
-        arToggleBtn.setAttribute("aria-pressed", "false");
-
         arToggleText.textContent = "Enable AR";
 
         if (overlay) {
@@ -407,12 +525,26 @@ context.strokeStyle =
 
         updateObjectList([]);
         document.dispatchEvent(
-    new Event("visionvoice:ar-stopped")
-);
+            new Event("visionvoice:ar-stopped")
+        );
 
-        arStatus.textContent = getCameraVideo()
-            ? "AR inactive"
-            : "Start camera to enable AR";
+        showIdleStatus(getCameraVideo());
+
+    }
+
+
+    function showIdleStatus(video) {
+
+        // Without a model the loading or error message stays.
+
+        if (!model || detectionFailed) {
+            return;
+        }
+
+        setText(
+            arStatus,
+            video ? "AR inactive" : "Start camera to enable AR"
+        );
 
     }
 
@@ -437,17 +569,18 @@ context.strokeStyle =
                 stopAR();
             }
 
-            if (model && video && !arEnabled) {
+            // Starting or stopping the camera clears an old error.
 
-                arStatus.textContent = "AR inactive";
+            if (video !== lastVideo) {
+
+                lastVideo = video;
+
+                detectionFailed = false;
 
             }
 
-            if (model && !video && !arEnabled) {
-
-                arStatus.textContent =
-                    "Start camera to enable AR";
-
+            if (!arEnabled) {
+                showIdleStatus(video);
             }
 
             if (!arEnabled || !model || !video) {
@@ -460,7 +593,7 @@ context.strokeStyle =
             const predictions = await model.detect(
                 video,
                 15,
-                0.60
+                window.VisionSpatial.confidenceThreshold
             );
 
             // Ignore stale results if AR was stopped
@@ -484,20 +617,22 @@ context.strokeStyle =
 
             updateObjectList(latestObjects);
             document.dispatchEvent(
-    new CustomEvent("visionvoice:detections", {
-        detail: {
-            objects: latestObjects
-        }
-    })
-);
+                new CustomEvent("visionvoice:detections", {
+                    detail: {
+                        objects: latestObjects
+                    }
+                })
+            );
 
         } catch (error) {
 
             console.error("AR detection error:", error);
 
+            detectionFailed = true;
+
             stopAR();
 
-            arStatus.textContent = "Detection failed. Retry AR.";
+            setText(arStatus, "Detection failed. Retry AR.", true);
 
         } finally {
 
@@ -525,6 +660,74 @@ context.strokeStyle =
     });
 
 
+    // ======================================
+    // TURN ON THE CAMERA AND AR TOGETHER
+    // ======================================
+
+    // Used by voice commands and the Find button. Says why if it fails.
+    // isCancelled lets the caller give up while this is still waiting.
+
+    async function ensureAR(isCancelled = () => false) {
+
+        if (!window.VisionApp.isCameraActive()) {
+
+            const success = await window.VisionApp.startCamera();
+
+            if (!success) {
+                return false;
+            }
+
+        }
+
+        const deadline = Date.now() + 30000;
+
+        // Wait until both camera and model are ready
+
+        while (!isCancelled()) {
+
+            if (!arEnabled) {
+                startAR();
+            }
+
+            if (arEnabled) {
+                return true;
+            }
+
+            if (!window.VisionApp.isCameraActive()) {
+                return false;
+            }
+
+            if (modelFailed) {
+
+                speak(
+                    "Object detection could not load. " +
+                    "Refresh the page to try again."
+                );
+
+                return false;
+
+            }
+
+            if (Date.now() > deadline) {
+
+                speak(
+                    "Object detection is still loading. " +
+                    "Please try again in a moment."
+                );
+
+                return false;
+
+            }
+
+            await sleep(250);
+
+        }
+
+        return false;
+
+    }
+
+
     // Allow future modules to access current detections
     window.VisionAR = {
 
@@ -541,14 +744,21 @@ context.strokeStyle =
 
         start: startAR,
 
-        stop: stopAR
+        stop: stopAR,
+
+        ensure: ensureAR
 
     };
 
 
     // INITIALIZE
+    // Waiting for the page keeps 20 MB of downloads out of its way.
 
-    initializeObjectDetection();
+    if (document.readyState === "complete") {
+        initializeObjectDetection();
+    } else {
+        window.addEventListener("load", initializeObjectDetection);
+    }
 
     detectionLoop();
 

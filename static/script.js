@@ -4,15 +4,16 @@
 ========================================== */
 
 const startCameraBtn = document.getElementById("startCameraBtn");
+const startCameraLabel = document.getElementById("startCameraLabel");
 const cameraPreview = document.getElementById("cameraPreview");
 const cameraStatus = document.getElementById("cameraStatus");
 const describeBtn = document.getElementById("describeBtn");
+const cancelAnalysisBtn = document.getElementById("cancelAnalysisBtn");
 
 const description = document.getElementById("description");
 const descriptionStatus = document.getElementById("descriptionStatus");
 
 const playBtn = document.getElementById("playBtn");
-const pauseBtn = document.getElementById("pauseBtn");
 const repeatBtn = document.getElementById("repeatBtn");
 const stopBtn = document.getElementById("stopBtn");
 
@@ -21,6 +22,21 @@ let lastDescription = "";
 let cameraStarting = null;
 let analyzing = false;
 let analysisController = null;
+let cameraRequest = 0;
+
+
+// Shared by every module. Writes only when something changed, because
+// rewriting a live region makes screen readers repeat it.
+
+function setText(element, text, isError = false) {
+
+    if (element.textContent !== text) {
+        element.textContent = text;
+    }
+
+    element.toggleAttribute("data-error", isError);
+
+}
 
 
 // ======================================
@@ -60,9 +76,11 @@ async function startCamera() {
 
 async function initializeCamera() {
 
+    const request = ++cameraRequest;
+
     startCameraBtn.disabled = true;
 
-    cameraStatus.textContent = "Starting camera";
+    setText(cameraStatus, "Starting camera");
 
     try {
 
@@ -78,6 +96,33 @@ async function initializeCamera() {
 
         });
 
+        // The page was left while the camera was starting.
+
+        if (request !== cameraRequest) {
+
+            cameraStream.getTracks().forEach(
+                track => track.stop()
+            );
+
+            cameraStream = null;
+
+            return false;
+
+        }
+
+        // Fires when the camera is unplugged or its permission is taken
+        // away, but not when VisionVoice stops the camera itself.
+
+        cameraStream.getVideoTracks().forEach(
+            track => track.addEventListener("ended", () => {
+
+                if (request === cameraRequest) {
+                    cameraLost();
+                }
+
+            })
+        );
+
         const video = document.createElement("video");
 
         video.id = "cameraVideo";
@@ -87,19 +132,35 @@ async function initializeCamera() {
 
         video.srcObject = cameraStream;
 
+        // Also fires when a phone is rotated.
+
+        video.addEventListener("resize", () => updateStageRatio(video));
+
         cameraPreview.replaceChildren(video);
 
         await video.play();
 
-        cameraStatus.textContent = "Camera active";
+        if (request !== cameraRequest) {
+            return false;
+        }
 
-        startCameraBtn.textContent = "Stop Camera";
+        updateStageRatio(video);
 
-        describeBtn.disabled = false;
+        setText(cameraStatus, "Camera active");
+
+        setText(startCameraLabel, "Stop camera");
+
+        describeBtn.disabled = analyzing;
 
         return true;
 
     } catch (error) {
+
+        // Stopped on purpose while starting: nothing went wrong.
+
+        if (request !== cameraRequest) {
+            return false;
+        }
 
         console.error("Camera error:", error);
 
@@ -115,7 +176,7 @@ async function initializeCamera() {
 
         restoreCameraPlaceholder();
 
-        cameraStatus.textContent = "Camera unavailable";
+        setText(cameraStatus, "Camera unavailable", true);
 
         speak(
             "Unable to access the camera. Please check camera permissions."
@@ -132,14 +193,27 @@ async function initializeCamera() {
 }
 
 
+// The stage takes the shape of the picture, so there are no black bars
+// and the direction guide lines up with the real thirds of the image.
+
+function updateStageRatio(video) {
+
+    if (video.videoWidth && video.videoHeight) {
+
+        document.documentElement.style.setProperty(
+            "--stage-ratio",
+            (video.videoWidth / video.videoHeight).toFixed(4)
+        );
+
+    }
+
+}
+
+
 function restoreCameraPlaceholder() {
 
     cameraPreview.innerHTML = `
-        <span class="camera-icon" aria-hidden="true">
-            <svg class="icon">
-                <use href="#icon-camera"></use>
-            </svg>
-        </span>
+        <svg class="icon" aria-hidden="true"><use href="#icon-camera"></use></svg>
         <h3>No camera feed</h3>
         <p>Start your camera to explore the scene.</p>
     `;
@@ -149,11 +223,13 @@ function restoreCameraPlaceholder() {
 
 function stopCamera() {
 
+    cameraRequest++;
+
     window.VisionAR?.stop();
 
-    if (analysisController) {
-        analysisController.abort();
-    }
+    // "Camera stopped." is the only message needed here.
+
+    analysisController?.abort();
 
     if (cameraStream) {
 
@@ -167,11 +243,25 @@ function stopCamera() {
 
     restoreCameraPlaceholder();
 
-    cameraStatus.textContent = "Camera inactive";
+    setText(cameraStatus, "Camera inactive");
 
-    startCameraBtn.textContent = "Start Camera";
+    setText(startCameraLabel, "Start camera");
 
     describeBtn.disabled = true;
+
+}
+
+
+function cameraLost() {
+
+    stopCamera();
+
+    setText(cameraStatus, "Camera disconnected", true);
+
+    speak(
+        "The camera was disconnected. " +
+        "Check the camera, then press Start camera."
+    );
 
 }
 
@@ -282,6 +372,67 @@ function captureScene() {
 // GEMINI SCENE DESCRIPTION
 // ======================================
 
+const DESCRIBE_ERRORS = {
+
+    connection:
+        "VisionVoice could not connect. Check your internet connection, " +
+        "then press Describe again.",
+
+    key:
+        "Scene descriptions are not set up. Add a Gemini API key to the " +
+        ".env file, then restart VisionVoice.",
+
+    failed:
+        "The description failed. Hold the camera steady, check your " +
+        "internet connection, then press Describe again."
+
+};
+
+
+function describeErrorType(error) {
+
+    // fetch() throws a TypeError when it cannot reach the server.
+
+    if (!navigator.onLine || error.isNetworkError) {
+        return "connection";
+    }
+
+    // Wording sent by /describe when no key is configured.
+
+    if (/api key is missing/i.test(error.message)) {
+        return "key";
+    }
+
+    return "failed";
+
+}
+
+
+// Describe and Cancel share one place in the button row. Focus moves
+// with them so a keyboard user is never left on a missing button.
+
+let cancelShownAt = 0;
+
+function showCancelButton(show) {
+
+    const from = show ? describeBtn : cancelAnalysisBtn;
+    const to = show ? cancelAnalysisBtn : describeBtn;
+
+    const hadFocus = document.activeElement === from;
+
+    to.hidden = false;
+
+    if (hadFocus) {
+        to.focus();
+    }
+
+    from.hidden = true;
+
+    cancelShownAt = Date.now();
+
+}
+
+
 async function describeScene() {
 
     if (analyzing) {
@@ -294,7 +445,17 @@ async function describeScene() {
 
     analyzing = true;
 
-    describeBtn.disabled = true;
+    const controller = new AbortController();
+
+    analysisController = controller;
+
+    showCancelButton(true);
+
+    setText(descriptionStatus, "Looking");
+
+    setText(description, "Looking at your surroundings.");
+
+    speak("Looking now.");
 
     try {
 
@@ -303,23 +464,27 @@ async function describeScene() {
             const ready = await startCamera();
 
             if (!ready) {
+
+                setText(descriptionStatus, "Waiting");
+
+                setText(
+                    description,
+                    "The camera is needed for a description."
+                );
+
                 return;
+
             }
 
         }
+
+        controller.signal.throwIfAborted();
 
         const image = captureScene();
 
         const mode = document.querySelector(
             ".verbosity-btn.active"
         )?.dataset.mode || "brief";
-
-        descriptionStatus.textContent = "Analyzing";
-
-        description.textContent =
-            "Generating a description of your surroundings.";
-
-        analysisController = new AbortController();
 
         const response = await fetch("/describe", {
 
@@ -329,12 +494,18 @@ async function describeScene() {
                 "Content-Type": "application/json"
             },
 
-            signal: analysisController.signal,
+            signal: controller.signal,
 
             body: JSON.stringify({
                 image: image,
                 mode: mode
             })
+
+        }).catch(error => {
+
+            error.isNetworkError = error.name !== "AbortError";
+
+            throw error;
 
         });
 
@@ -350,22 +521,21 @@ async function describeScene() {
 
         lastDescription = result.description;
 
-        description.textContent = lastDescription;
+        setText(description, lastDescription);
 
-        descriptionStatus.textContent = "Complete";
+        setText(descriptionStatus, "Complete");
 
-        enableAudioControls();
+        updateAudioControls();
 
         speak(lastDescription);
 
     } catch (error) {
 
-        if (error.name === "AbortError") {
+        if (controller.signal.aborted) {
 
-            descriptionStatus.textContent = "Cancelled";
+            setText(descriptionStatus, "Cancelled");
 
-            description.textContent =
-                "Scene analysis was cancelled.";
+            setText(description, "Scene analysis was cancelled.");
 
             return;
 
@@ -373,14 +543,13 @@ async function describeScene() {
 
         console.error("Description error:", error);
 
-        descriptionStatus.textContent = "Failed";
+        const message = DESCRIBE_ERRORS[describeErrorType(error)];
 
-        description.textContent =
-            "Unable to describe the scene. Please try again.";
+        setText(descriptionStatus, "Failed");
 
-        speak(
-            "Sorry, I could not describe your surroundings."
-        );
+        setText(description, message, true);
+
+        speak(message);
 
     } finally {
 
@@ -390,7 +559,26 @@ async function describeScene() {
 
         describeBtn.disabled = !isCameraActive();
 
+        showCancelButton(false);
+
     }
+
+}
+
+
+function cancelAnalysis() {
+
+    if (!analyzing) {
+
+        speak("No description is in progress.");
+
+        return;
+
+    }
+
+    analysisController?.abort();
+
+    speak("Scene analysis cancelled.");
 
 }
 
@@ -398,18 +586,32 @@ async function describeScene() {
 describeBtn.addEventListener("click", describeScene);
 
 
+cancelAnalysisBtn.addEventListener("click", () => {
+
+    // Cancel appears where Describe was, so ignore the second half
+    // of a double press.
+
+    if (Date.now() - cancelShownAt > 600) {
+        cancelAnalysis();
+    }
+
+});
+
+
 // ======================================
 // AUDIO CONTROLS
 // ======================================
 
-function enableAudioControls() {
+function updateAudioControls() {
 
-    [playBtn, pauseBtn, repeatBtn, stopBtn]
-        .forEach(button => {
+    const empty = !lastDescription;
 
-            button.disabled = false;
+    playBtn.disabled = empty;
 
-        });
+    repeatBtn.disabled = empty;
+
+    // Pause and Stop are controlled by voice.js because they follow
+    // all speech.
 
 }
 
@@ -431,22 +633,11 @@ function repeatDescription() {
 
 playBtn.addEventListener("click", () => {
 
-    if (window.speechSynthesis.paused) {
+    // Continue paused speech, or start the description again.
 
-        window.speechSynthesis.resume();
-
-    } else {
-
+    if (!window.VisionVoice.resumeSpeaking()) {
         repeatDescription();
-
     }
-
-});
-
-
-pauseBtn.addEventListener("click", () => {
-
-    window.speechSynthesis.pause();
 
 });
 
@@ -482,23 +673,26 @@ window.VisionApp = {
 
     repeatDescription,
 
-    cancelAnalysis() {
+    cancelAnalysis,
 
-        analysisController?.abort();
+    isAnalyzing() {
+
+        return analyzing;
 
     }
 
 };
 
 
-window.addEventListener("pagehide", () => {
+// Leaving the page turns the camera off and resets the controls. The
+// browser may keep this page in memory and show it again on Back.
 
-    if (cameraStream) {
+window.addEventListener("pagehide", stopCamera);
 
-        cameraStream.getTracks().forEach(
-            track => track.stop()
-        );
+window.addEventListener("pageshow", event => {
 
+    if (event.persisted && !isCameraActive()) {
+        stopCamera();
     }
 
 });

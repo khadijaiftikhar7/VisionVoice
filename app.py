@@ -21,7 +21,12 @@ client = genai.Client(api_key=API_KEY) if API_KEY else None
 
 @app.route("/")
 def home():
-    return render_template("index.html")
+    return render_template("landing.html")
+
+
+@app.route("/demo")
+def demo():
+    return render_template("demo.html")
 
 
 @app.route("/describe", methods=["POST"])
@@ -123,4 +128,9 @@ def describe_scene():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+
+    # Debug mode lets anyone who can reach the page run code on this
+    # computer, so it is off unless FLASK_DEBUG=1 is set for development.
+    debug = os.getenv("FLASK_DEBUG", "").strip().lower() in ("1", "true")
+
+    app.run(debug=debug)
