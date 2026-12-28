@@ -8,17 +8,20 @@
 
     const hero = document.querySelector(".hero");
     const canvas = document.getElementById("heroCanvas");
-    const headline = document.getElementById("heroTitle");
     const controls = document.getElementById("heroControls");
     const buttons = [...controls.querySelectorAll("button")];
     const sentence = document.getElementById("heroSentence");
     const live = document.getElementById("heroLive");
     const hearBtn = document.getElementById("hearBtn");
+    const pictures = [...document.querySelectorAll("[data-picture]")];
 
     const context = canvas.getContext("2d");
 
     const reducedMotion =
         window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const forcedColors =
+        window.matchMedia("(forced-colors: active)");
 
     const LEFT = 0;
     const CENTRE = 1;
@@ -29,53 +32,29 @@
     // THE DRAWING
     // ======================================
 
-    // Square frames from the bottle outwards. "size" is relative to the
-    // target frame. "pull" is how far a frame travels with the bottle and
-    // "speed" how quickly, so the outer ones trail like a sound wave.
-    // "top" is the space above it, so the frames open out downwards and
-    // leave the bottle clear of the headline. "gaps" are [position, length]
-    // along the four sides, 0 to 4.
-
-    const FRAMES = [
-        { size: 1.00, top: 0.60, pull: 1.00, speed: 8.0, gaps: [[0.30, 0.34], [1.55, 0.30], [2.62, 0.36], [3.45, 0.26]] },
-        { size: 1.27, top: 0.37, pull: 0.90, speed: 6.4, line: 7, gaps: [[0.62, 0.30], [1.20, 0.42], [2.35, 0.30], [3.60, 0.46]] },
-        { size: 1.53, top: 0.23, pull: 0.78, speed: 5.2, line: 3, gaps: [[0.12, 0.50], [1.70, 0.34], [2.15, 0.44], [3.25, 0.40]] },
-        { size: 1.77, top: 0.12, pull: 0.66, speed: 4.3, line: 2, gaps: [[0.48, 0.62], [1.35, 0.50], [2.70, 0.44], [3.10, 0.36]] },
-        { size: 1.98, top: 0.03, pull: 0.55, speed: 3.6, line: 1, gaps: [[0.20, 0.40], [1.05, 0.70], [2.45, 0.66], [3.55, 0.60]] }
-    ];
-
-    // Half the outline of a bottle: [height, radius], top to bottom.
-
-    const PROFILE = [
-        [0.00, 0.105], [0.07, 0.105], [0.075, 0.125], [0.10, 0.125],
-        [0.105, 0.095], [0.18, 0.10], [0.24, 0.14], [0.30, 0.20],
-        [0.36, 0.235], [0.44, 0.24], [0.54, 0.222], [0.62, 0.222],
-        [0.72, 0.24], [0.88, 0.24], [0.95, 0.23], [1.00, 0.205]
-    ];
-
-    const TILT = 0.26;
-    const MERIDIANS = 16;
+    // Distance between dots. Smaller drawings get finer dots.
+    let cell = 4;
 
     let width = 0;
     let height = 0;
     let zone = { left: 0, width: 1 };
-    let radius = 1;
-    let centreY = 0;
 
-    // Places the drawing must stay out of, see measureHeadline().
-    let clearAreas = [];
+    // The bottle: its height and the space above it. On a wide screen it
+    // is taller than the drawing, so its base is cut off below the label.
+    let tall = 1;
+    let top = 0;
 
     let position = CENTRE;
 
-    // Current offset of each moving part, in pixels.
+    // The marks and the glow follow the bottle a little later.
     let bottleX = 0;
-    let frameX = FRAMES.map(() => 0);
+    let markX = 0;
 
-    // 1 is wide open, 0 is closed.
-    let openness = FRAMES.map(() => 0);
+    // 1 is wide open, 0 is closed on the bottle.
+    let openness = 0;
 
     let colors = {};
-    let grain = null;
+    let tagFont = "";
 
     let frameRequest = 0;
     let lastTime = 0;
@@ -89,23 +68,6 @@
     }
 
 
-    function frameTarget(index) {
-
-        const middle = thirdCentre(CENTRE);
-
-        return middle +
-            (thirdCentre(position) - middle) * FRAMES[index].pull;
-
-    }
-
-
-    function frameCentre(index) {
-
-        return radius * (FRAMES[index].top + FRAMES[index].size);
-
-    }
-
-
     function readColors() {
 
         const style = getComputedStyle(document.documentElement);
@@ -113,36 +75,35 @@
         const read = name => style.getPropertyValue(name).trim();
 
         colors = {
-            line: read("--text"),
+            text: read("--text"),
+            background: read("--bg"),
+            line: read("--rule"),
             signal: read("--signal"),
-            ink: read("--on-signal"),
-            background: read("--bg")
+            dark: document.documentElement.dataset.theme !== "light"
         };
 
-        // Light grain, used only inside the pink frame.
+        // Windows contrast themes change the page but not a canvas.
 
-        const tile = document.createElement("canvas");
+        if (forcedColors.matches) {
 
-        tile.width = tile.height = 96;
+            const page = getComputedStyle(document.body);
 
-        const tileContext = tile.getContext("2d");
+            const brightness = page.backgroundColor.match(/[\d.]+/g)
+                .slice(0, 3)
+                .reduce((sum, value) => sum + Number(value), 0);
 
-        tileContext.fillStyle = colors.ink;
-
-        for (let i = 0; i < 900; i++) {
-
-            tileContext.globalAlpha = 0.10 + Math.random() * 0.22;
-
-            tileContext.fillRect(
-                Math.floor(Math.random() * 96),
-                Math.floor(Math.random() * 96),
-                1,
-                1
-            );
+            colors = {
+                text: page.color,
+                background: page.backgroundColor,
+                line: page.color,
+                signal: "Highlight",
+                dark: brightness < 382
+            };
 
         }
 
-        grain = context.createPattern(tile, "repeat");
+        tagFont = `500 ${parseFloat(style.fontSize) * 0.9}px ` +
+            read("--font-mono");
 
     }
 
@@ -166,239 +127,197 @@
 
         zone = { left: row.left - box.left, width: row.width };
 
-        radius = Math.min(height * 0.235, zone.width / 4.4);
+        cell = height < 420 ? 3 : 4;
 
-        centreY = frameCentre(0);
+        top = height * 0.17;
 
-        measureHeadline(box);
+        tall = Math.min(
+            height * 1.2,
+            zone.width / 3 * 0.7 / window.VisionDither.BOTTLE_WIDTH
+        );
+
+        // On a phone all of it fits, so stand it on the bottom edge.
+
+        if (tall < height - top) {
+            top = height - tall - 16;
+        }
 
     }
 
 
-    // A line showing through a word space looks like a dash, and one beside
-    // a full stop looks like an exclamation mark. The drawing is kept out
-    // of spaces, punctuation and the gap between the two lines.
+    // The bottle, in a faint glow of dots.
 
-    function measureHeadline(box) {
+    function drawDots() {
 
-        clearAreas = [];
+        const { print, ink, bottleLight } = window.VisionDither;
 
-        const em = parseFloat(getComputedStyle(headline).fontSize);
+        const spin = (bottleX - thirdCentre(CENTRE)) / (tall * 0.4);
 
-        const lines = [...headline.children];
+        const glowY = height * 0.72;
+        const glowSize = tall * 0.62;
 
-        lines.forEach(line => {
+        print(
+            context,
+            Math.ceil(width / cell),
+            Math.ceil(height / cell),
+            cell,
+            colors.text,
+            (column, row) => {
 
-            const text = line.firstChild;
-            const area = line.getBoundingClientRect();
+                const x = (column + 0.5) * cell;
+                const y = (row + 0.5) * cell;
 
-            for (let i = 0; i < text.length; i++) {
+                const light = bottleLight(
+                    (x - bottleX) / tall,
+                    (y - top) / tall,
+                    spin
+                );
 
-                if (!" .\u2019".includes(text.data[i])) {
-                    continue;
+                if (light !== null) {
+                    return ink(light, colors.dark);
                 }
 
-                const range = document.createRange();
+                const far = Math.hypot((x - markX) * 0.8, y - glowY);
 
-                range.setStart(text, i);
-                range.setEnd(text, i + 1);
-
-                const character = range.getBoundingClientRect();
-
-                clearAreas.push([
-                    character.left - box.left - em * 0.06,
-                    area.top - box.top - 1,
-                    character.width + em * 0.12,
-                    area.height + em * 0.1
-                ]);
+                return Math.max(0, 0.2 * (1 - far / glowSize));
 
             }
-
-        });
-
-        const [first, second] = lines.map(line => {
-
-            const range = document.createRange();
-
-            range.selectNodeContents(line);
-
-            return range.getBoundingClientRect();
-
-        });
-
-        const top = lines[1].getBoundingClientRect().top - box.top;
-
-        clearAreas.push([
-            second.left - box.left,
-            top - em * 0.12,
-            first.right - second.left,
-            em * 0.28
-        ]);
+        );
 
     }
 
 
-    // A point at distance t (0 to 4) around a square.
+    function corners() {
 
-    function squarePoint(x, y, half, t) {
+        const spread = 14 + openness * 26;
+        const half = tall * window.VisionDither.BOTTLE_WIDTH / 2 + spread;
 
-        const side = Math.floor(t) % 4;
-        const along = (t % 1) * 2 * half - half;
-
-        return [
-            [x + along, y - half],
-            [x + half, y + along],
-            [x - along, y + half],
-            [x - half, y - along]
-        ][side];
+        return {
+            left: markX - half,
+            right: markX + half,
+            top: top - spread,
+            bottom: Math.min(height - 10, top + tall + spread)
+        };
 
     }
 
 
-    function traceSegments(index) {
+    function drawMarks({ left, right, top, bottom }) {
 
-        const frame = FRAMES[index];
-        const x = frameX[index];
-        const y = frameCentre(index);
-        const half = radius * frame.size;
-
-        // A thin joint stays when a gap closes, so the frame still
-        // reads as separate pieces that have locked together.
-
-        const joint = Math.max(4, radius * 0.035) / (half * 2);
+        const arm = Math.min(34, (right - left) / 4);
 
         context.beginPath();
 
-        frame.gaps.forEach(([start, length], gap) => {
+        [[left, top, 1, 1], [right, top, -1, 1],
+            [left, bottom, 1, -1], [right, bottom, -1, -1]
+        ].forEach(([x, y, across, down]) => {
 
-            const next = frame.gaps[(gap + 1) % frame.gaps.length];
-
-            const size = joint + (length - joint) * openness[index];
-
-            const nextSize = joint + (next[1] - joint) * openness[index];
-
-            // Gaps close towards their own middle.
-
-            const from = start + length / 2 + size / 2;
-
-            let to = next[0] + next[1] / 2 - nextSize / 2;
-
-            if (to < from) {
-                to += 4;
-            }
-
-            context.moveTo(...squarePoint(x, y, half, from));
-
-            for (let corner = Math.floor(from) + 1; corner < to; corner++) {
-                context.lineTo(...squarePoint(x, y, half, corner));
-            }
-
-            context.lineTo(...squarePoint(x, y, half, to));
+            context.moveTo(x + arm * across, y);
+            context.lineTo(x, y);
+            context.lineTo(x, y + arm * down);
 
         });
 
-    }
-
-
-    function drawTargetFrame() {
-
-        const thickness = radius * 0.19;
-
-        const found = openness[0] < 0.12;
-
+        context.lineWidth = 5;
         context.lineJoin = "miter";
-        context.lineCap = "butt";
-
-        traceSegments(0);
-
-        context.lineWidth = thickness;
-        context.strokeStyle = found ? colors.signal : colors.line;
+        context.strokeStyle = openness < 0.12 ? colors.signal : colors.text;
         context.stroke();
 
-        if (found) {
-
-            context.strokeStyle = grain;
-            context.stroke();
-
-        } else {
-
-            // Hollow while it is still searching.
-
-            context.lineWidth = thickness - 4;
-            context.strokeStyle = colors.background;
-            context.stroke();
-
-        }
-
     }
 
 
-    function drawBottle() {
+    // Lines from the marks to small tags: what was found, and where.
 
-        const tall = radius * 1.42;
-        const top = centreY - tall / 2;
+    function drawTags(marks) {
 
-        // It turns as it travels.
+        context.font = tagFont;
+        context.textBaseline = "middle";
 
-        const spin = (bottleX - thirdCentre(CENTRE)) / (radius * 0.9);
+        const size = parseFloat(tagFont.split(" ")[1]);
+        const y = Math.max(size, marks.top - 26);
+        const bend = marks.top - y;
 
-        context.strokeStyle = colors.line;
-        context.lineWidth = 1;
-
-        // Rings
-
-        PROFILE.forEach(([level, size]) => {
-
-            const wide = size * tall;
-
-            context.globalAlpha = 0.75;
-
-            context.beginPath();
-
-            context.ellipse(
-                bottleX,
-                top + level * tall,
-                wide,
-                wide * TILT,
-                0,
-                0,
-                Math.PI * 2
-            );
-
-            context.stroke();
-
+        const tag = text => ({
+            text,
+            width: context.measureText(text).width + size
         });
 
-        // Lines from top to bottom, fainter at the back
+        const name = tag("bottle");
 
-        for (let i = 0; i < MERIDIANS; i++) {
+        // Where the bottle is now, not where it is going.
 
-            const angle = spin + i * Math.PI * 2 / MERIDIANS;
+        const third = Math.floor((bottleX - zone.left) / zone.width * 3);
 
-            context.globalAlpha = Math.sin(angle) > 0 ? 0.95 : 0.35;
+        const place = tag(
+            ["left", "centre", "right"][Math.max(0, Math.min(2, third))]
+        );
 
+        const wide = name.width + place.width + 24;
+        const need = Math.max(name.width, place.width) + bend + 60;
+
+        const leftFits = marks.left > need;
+        const rightFits = width - marks.right > need;
+
+        const sides = leftFits && rightFits
+            ? [[-1, [name]], [1, [place]]]
+            : width - marks.right > wide + bend + 60 ? [[1, [name, place]]]
+            : marks.left > wide + bend + 60 ? [[-1, [place, name]]]
+            : [];
+
+        sides.forEach(([direction, tags]) => {
+
+            const start = direction < 0 ? marks.left : marks.right;
+            const elbow = start + bend * direction;
+            const edge = direction < 0 ? 0 : width;
+
+            context.lineWidth = 1;
+            context.strokeStyle = colors.line;
             context.beginPath();
+            context.moveTo(elbow, y);
+            context.lineTo(edge, y);
+            context.stroke();
 
-            PROFILE.forEach(([level, size], point) => {
+            context.lineWidth = 2;
+            context.strokeStyle =
+                openness < 0.12 ? colors.signal : colors.text;
+            context.beginPath();
+            context.moveTo(start, marks.top);
+            context.lineTo(elbow, y);
+            context.stroke();
 
-                const x = bottleX + Math.cos(angle) * size * tall;
+            context.fillStyle = colors.text;
+            context.beginPath();
+            context.arc(elbow + 22 * direction, y, 5, 0, Math.PI * 2);
+            context.fill();
 
-                const y = top + level * tall +
-                    Math.sin(angle) * size * tall * TILT;
+            const room = Math.abs(edge - elbow) - 40;
+            const used = tags.reduce((sum, item) => sum + item.width, 0);
+            const gap = (room - used) / (tags.length + 1);
 
-                if (point) {
-                    context.lineTo(x, y);
-                } else {
-                    context.moveTo(x, y);
-                }
+            let x = Math.min(elbow, edge) + (direction < 0 ? 0 : 40) + gap;
+
+            tags.forEach(item => {
+
+                context.fillStyle = colors.background;
+                context.fillRect(x, y - size * 0.85, item.width, size * 1.7);
+
+                context.lineWidth = 1;
+                context.strokeStyle = colors.line;
+                context.strokeRect(
+                    Math.round(x) + 0.5,
+                    Math.round(y - size * 0.85) + 0.5,
+                    Math.round(item.width),
+                    Math.round(size * 1.7)
+                );
+
+                context.fillStyle = colors.text;
+                context.fillText(item.text, x + size / 2, y + 1);
+
+                x += item.width + gap;
 
             });
 
-            context.stroke();
-
-        }
-
-        context.globalAlpha = 1;
+        });
 
     }
 
@@ -407,21 +326,13 @@
 
         context.clearRect(0, 0, width, height);
 
-        for (let i = FRAMES.length - 1; i > 0; i--) {
+        drawDots();
 
-            traceSegments(i);
+        const marks = corners();
 
-            context.lineWidth = FRAMES[i].line;
-            context.strokeStyle = colors.line;
-            context.stroke();
+        drawTags(marks);
 
-        }
-
-        drawTargetFrame();
-
-        drawBottle();
-
-        clearAreas.forEach(area => context.clearRect(...area));
+        drawMarks(marks);
 
     }
 
@@ -434,11 +345,9 @@
 
     function settle() {
 
-        bottleX = thirdCentre(position);
+        bottleX = markX = thirdCentre(position);
 
-        frameX = FRAMES.map((frame, index) => frameTarget(index));
-
-        openness = FRAMES.map(() => 0);
+        openness = 0;
 
         draw();
 
@@ -459,35 +368,15 @@
 
         bottleX += (goal - bottleX) * ease(9);
 
-        let moving = Math.abs(goal - bottleX) > 0.5;
+        markX += (goal - markX) * ease(6.5);
 
-        FRAMES.forEach((frame, index) => {
+        // The marks close once they have caught up with the bottle.
 
-            const target = frameTarget(index);
+        const arrived = Math.abs(goal - markX) < tall * 0.03;
 
-            frameX[index] += (target - frameX[index]) * ease(frame.speed);
+        openness += ((arrived ? 0 : 1) - openness) * ease(12);
 
-            // A frame closes once it has arrived, so the lock spreads
-            // from the bottle outwards.
-
-            const arrived =
-                Math.abs(target - frameX[index]) < radius * 0.04;
-
-            const wanted = arrived ? 0 : 1;
-
-            openness[index] +=
-                (wanted - openness[index]) * ease(arrived ? 9 : 14);
-
-            if (
-                Math.abs(target - frameX[index]) > 0.5 ||
-                openness[index] > 0.01
-            ) {
-                moving = true;
-            }
-
-        });
-
-        if (moving) {
+        if (Math.abs(goal - markX) > 0.5 || openness > 0.01) {
 
             draw();
 
@@ -534,23 +423,21 @@
 
     function summary() {
 
-        const boxHeight = radius * 1.42;
-        const boxWidth = boxHeight * 0.48;
+        const boxWidth = tall * window.VisionDither.BOTTLE_WIDTH;
 
-        // The bottle only moves sideways, but it is drawn above the middle
-        // of the canvas. The frame is measured around the bottle, so its
-        // height does not change the answer.
+        // The bottle only moves sideways, so the frame is measured to put
+        // it halfway up. Its height then does not change the answer.
 
-        const frameHeight = centreY * 2;
+        const frameHeight = tall * 2;
 
         const detection = {
             class: "bottle",
             score: 0.9,
             bbox: [
                 thirdCentre(position) - zone.left - boxWidth / 2,
-                centreY - boxHeight / 2,
+                tall / 2,
                 boxWidth,
-                boxHeight
+                tall
             ]
         };
 
@@ -674,28 +561,6 @@
 
 
     // ======================================
-    // TAPES
-    // ======================================
-
-    const tapes = document.getElementById("tapes");
-    const tapeToggle = document.getElementById("tapeToggle");
-
-    tapeToggle.addEventListener("click", () => {
-
-        const paused = tapes.classList.toggle("paused");
-
-        tapeToggle.querySelector("use").setAttribute(
-            "href",
-            paused ? "#icon-play" : "#icon-pause"
-        );
-
-        tapeToggle.querySelector("span").textContent =
-            paused ? "Play moving text" : "Pause moving text";
-
-    });
-
-
-    // ======================================
     // START
     // ======================================
 
@@ -707,22 +572,28 @@
 
         settle();
 
+        pictures.forEach(item => {
+
+            window.VisionDither.picture(item, item.dataset.picture, {
+                color: colors.text,
+                dark: colors.dark
+            });
+
+        });
+
     }
 
 
     refresh();
-
-    // The headline is watched too, because it changes when its font loads.
 
     const resize = new ResizeObserver(() => {
         measure();
         settle();
     });
 
-    [canvas, controls, headline].forEach(item => resize.observe(item));
+    [canvas, controls].forEach(item => resize.observe(item));
 
     document.fonts?.ready.then(() => {
-        measure();
         settle();
     });
 
@@ -730,6 +601,9 @@
         attributes: true,
         attributeFilter: ["data-theme", "data-text-size"]
     });
+
+
+    forcedColors.addEventListener("change", refresh);
 
 
     // Stop drawing when the hero is off screen.

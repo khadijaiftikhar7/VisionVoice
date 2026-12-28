@@ -1,43 +1,129 @@
 /* ==========================================
    VISIONVOICE: LANDING PAGE
+   One centred column in a thin frame. The
+   lines between sections cross the whole page.
 ========================================== */
 
 :root {
-    /* One left margin for every section. */
-    --edge: clamp(1rem, 5vw, 6rem);
-    --tape-ink: var(--charcoal);
+    --pad: clamp(1rem, 3vw, 2.25rem);
+    --hatch: repeating-linear-gradient(
+        135deg, var(--line) 0 1px, transparent 1px 8px
+    );
 }
 
 html[data-theme="contrast"] {
-    --tape-ink: #000000;
+    --hatch: none;
+}
+
+/* On both, or the browser moves it from the body to the window. */
+
+html,
+body {
+    overflow-x: clip;
 }
 
 main:focus {
     outline: none;
 }
 
-section {
-    padding: var(--space-8) var(--edge) 0;
+.page {
+    position: relative;
+    max-width: 76rem;
+    margin-inline: auto;
 }
 
-h1,
-h2,
-.wordmark {
-    font-family: var(--font-display);
-    font-stretch: 62%;
-    font-weight: 750;
-    line-height: 0.9;
-    letter-spacing: -0.01em;
-    word-spacing: 0.07em;
-}
+@media (min-width: 1000px) {
 
-h1,
-h2 {
-    text-transform: uppercase;
+    .page {
+        width: calc(100% - 9rem);
+        border-inline: 1px solid var(--line);
+    }
+
 }
 
 h2 {
-    font-size: clamp(2.6rem, 7vw, 6rem);
+    max-width: 17em;
+    font-size: clamp(1.8rem, 3.6vw, 2.7rem);
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    word-spacing: 0.05em;
+    text-wrap: balance;
+}
+
+h3 {
+    font-size: var(--text-heading);
+}
+
+.quiet {
+    color: var(--muted);
+}
+
+/* The black square shows that a tag names a section. */
+
+.tag.mark {
+    margin-bottom: var(--space-4);
+}
+
+.tag.mark::before {
+    content: "";
+    width: 0.8em;
+    height: 0.8em;
+    background: radial-gradient(
+        circle, var(--bg) 0 22%, var(--text) 26%
+    );
+}
+
+
+/* LINES BETWEEN SECTIONS */
+
+.rule {
+    position: relative;
+    height: 1px;
+}
+
+.rule::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    height: 100%;
+    border-top: 1px solid var(--line);
+}
+
+.rule.hatched {
+    height: 1.75rem;
+    background: var(--hatch);
+}
+
+.rule.hatched::before {
+    border-bottom: 1px solid var(--line);
+}
+
+.rule i {
+    display: none;
+    position: absolute;
+    bottom: -5px;
+    left: -6px;
+    z-index: 1;
+    width: 11px;
+    height: 11px;
+    background: var(--bg);
+    border: 1px solid var(--rule);
+}
+
+.rule i + i {
+    right: -6px;
+    left: auto;
+}
+
+@media (min-width: 1000px) {
+
+    .rule i {
+        display: block;
+    }
+
 }
 
 
@@ -50,13 +136,8 @@ h2 {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-2) var(--space-5);
-    padding: var(--space-3) var(--edge);
-}
-
-.wordmark {
-    font-size: min(2.2rem, 10vw);
-    line-height: 1;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-2) var(--pad);
 }
 
 .site-nav {
@@ -91,7 +172,16 @@ h2 {
     .site-nav {
         display: flex;
         gap: var(--space-5);
-        margin-left: auto;
+    }
+
+}
+
+/* The same links are in the footer. */
+
+@media (max-width: 1200px) {
+
+    html:not([data-text-size="standard"]) .site-nav {
+        display: none;
     }
 
 }
@@ -102,17 +192,82 @@ h2 {
 ========================================== */
 
 .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: clamp(14rem, 78vw, 30rem);
-    padding-top: 0;
+    position: relative;
 }
+
+/* Hatched margins beside the frame */
+
+@media (min-width: 1000px) {
+
+    .hero::before,
+    .hero::after {
+        content: "";
+        position: absolute;
+        top: 3.5rem;
+        bottom: 0;
+        right: calc(100% + 1.4rem);
+        width: 50vw;
+        background: var(--hatch);
+        border: 1px solid var(--line);
+        border-bottom: 0;
+    }
+
+    .hero::after {
+        right: auto;
+        left: calc(100% + 1.4rem);
+    }
+
+}
+
+.hero-copy {
+    padding: clamp(1.5rem, 5vh, 3.25rem) var(--pad) var(--space-4);
+    text-align: center;
+}
+
+h1 {
+    font-size: min(10.6vw, 3.7rem, max(2rem, 8.7vh));
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    word-spacing: 0.06em;
+}
+
+h1 span {
+    display: block;
+}
+
+.hero-copy p {
+    max-width: 35rem;
+    margin: var(--space-3) auto var(--space-4);
+    font-size: 1.1rem;
+    line-height: 1.4;
+    text-wrap: balance;
+}
+
+.hero-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+}
+
+.hero-links .btn {
+    padding-inline: var(--space-5);
+}
+
+/* Everything above and below the drawing, so that the drawing and its
+   buttons fit on the first screen. */
 
 .hero-art {
     position: relative;
-    grid-row: 1;
-    grid-column: 1 / -1;
-    margin: 0 calc(var(--edge) * -1);
+    height: clamp(270px, 100vh - 27.5rem, 36rem);
+    background: radial-gradient(
+        circle, var(--line) 0 0.8px, transparent 1.2px
+    ) 0 0 / 12px 12px;
+}
+
+html[data-theme="contrast"] .hero-art {
+    background: none;
 }
 
 .hero-art canvas {
@@ -122,53 +277,15 @@ h2 {
     height: 100%;
 }
 
-/* The headline overlaps the drawing. A wide outline in the background
-   colour hides the lines between the letters, so none of them can be
-   mistaken for part of a word. */
-
-.hero h1 {
-    position: relative;
-    grid-row: 1;
-    grid-column: 1 / -1;
-    align-self: end;
-    font-size: 11.1vw;
-    pointer-events: none;
-    -webkit-text-stroke: 0.2em var(--bg);
-    paint-order: stroke fill;
-}
-
-.hero h1 span {
-    display: block;
-    white-space: nowrap;
-}
-
-.hero h1 span + span {
-    margin-left: 0.55em;
-}
-
-.hero-copy {
-    padding: var(--space-5) 0;
-}
-
-.hero-copy p {
-    max-width: 32rem;
-    margin-bottom: var(--space-4);
-    font-size: var(--text-lead);
-}
-
-.btn-signal {
-    padding-inline: var(--space-5);
-}
-
 .hero-controls {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    border: 1px solid var(--control-border);
+    border-block: 1px solid var(--control-border);
 }
 
 .hero-controls button {
     min-height: var(--target);
-    background: transparent;
+    background: var(--bg);
     border: 0;
     font-weight: 700;
 }
@@ -201,7 +318,7 @@ h2 {
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2) var(--space-4);
-    margin-top: var(--space-3);
+    padding: var(--space-4) var(--pad);
 }
 
 .hero-result p {
@@ -210,81 +327,53 @@ h2 {
     line-height: 1.35;
 }
 
-@media (min-width: 900px) {
 
-    .hero {
-        grid-template-columns: minmax(0, 1fr) minmax(15rem, 27%);
-        grid-template-rows: max(25.5rem, min(100vh - 12.4rem, 52vw));
-        column-gap: var(--space-6);
+/* ==========================================
+   FACTS
+========================================== */
+
+.facts {
+    display: grid;
+}
+
+.facts p {
+    max-width: 24rem;
+    padding: var(--space-5) var(--pad);
+}
+
+.number {
+    display: block;
+    margin-bottom: var(--space-2);
+    font-family: var(--font-dots);
+    font-size: 5rem;
+    font-weight: 900;
+    font-variation-settings: "ROND" 100;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+}
+
+@media (min-width: 800px) {
+
+    .facts {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    .hero h1 {
-        font-size: min(9.5vw, 17.5vh, 12rem);
-        margin-bottom: var(--space-4);
+    .facts p {
+        max-width: none;
+        padding-right: clamp(1rem, 5vw, 4.5rem);
     }
 
-    .hero h1 span + span {
-        margin-left: 1.15em;
-    }
-
-    .hero-copy {
-        position: relative;
-        grid-row: 1;
-        grid-column: 2;
-        align-self: start;
-        padding: var(--space-5) 0 0;
-    }
-
-    .hero-controls,
-    .hero-result {
-        grid-column: 1;
+    .facts p + p {
+        border-left: 1px solid var(--line);
     }
 
 }
 
-/* With enlarged text the headline stays beside the copy, not under it, so
-   the buttons below still fit on the first screen. */
+@media (max-width: 799px) {
 
-@media (min-width: 900px) and (max-height: 1000px) {
-
-    html:not([data-text-size="standard"]) .hero {
-        --copy-width: max(15rem, (100vw - 2 * var(--edge)) * 0.27);
-        --hero-surround: 12.4rem;
-
-        grid-template-columns: minmax(0, 1fr) var(--copy-width);
-        grid-template-rows: minmax(
-            min-content,
-            min(100vh - var(--hero-surround), 52vw)
-        );
-    }
-
-    /* The longer line is about 8.4 times as wide as the type size. */
-
-    html:not([data-text-size="standard"]) .hero h1 {
-        grid-column: 1;
-        font-size: min(
-            17.5vh,
-            12rem,
-            (100vw - 2 * var(--edge) - var(--space-6) - var(--copy-width)) / 8.7
-        );
-    }
-
-    html:not([data-text-size="standard"]) .hero h1 span + span {
-        margin-left: 0.55em;
-    }
-
-}
-
-/* The same links are in the footer. */
-
-@media (min-width: 900px) and (max-width: 1200px) {
-
-    html:not([data-text-size="standard"]) .site-nav {
-        display: none;
-    }
-
-    html:not([data-text-size="standard"]) .hero {
-        --hero-surround: 15.5rem;
+    .facts p + p {
+        max-width: none;
+        border-top: 1px solid var(--line);
     }
 
 }
@@ -292,14 +381,20 @@ h2 {
 
 /* ==========================================
    HOW IT WORKS
-   The line runs off the right of the page.
 ========================================== */
+
+.how,
+.say,
+.limits,
+.does-heading {
+    padding: clamp(3rem, 8vw, 6rem) var(--pad) var(--space-6);
+}
 
 .steps {
     display: grid;
     margin-top: var(--space-6);
     list-style: none;
-    border-left: 1px solid var(--text);
+    border-left: 1px solid var(--rule);
 }
 
 .steps li {
@@ -314,16 +409,16 @@ h2 {
 .steps li::before {
     content: "";
     position: absolute;
-    top: 0.45rem;
-    left: -8px;
-    width: 15px;
-    height: 15px;
+    top: 0.5rem;
+    left: -7px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
     background: var(--text);
 }
 
 .steps h3 {
-    margin-bottom: var(--space-2);
-    font-size: var(--text-heading);
+    margin-bottom: var(--space-1);
 }
 
 .steps p {
@@ -335,19 +430,19 @@ h2 {
     .steps {
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: var(--space-5);
-        margin-right: calc(var(--edge) * -1);
-        padding-right: var(--edge);
-        border-top: 1px solid var(--text);
+        margin-inline: calc(var(--pad) * -1);
+        padding-inline: var(--pad);
+        border-top: 1px solid var(--rule);
         border-left: 0;
     }
 
     .steps li,
     .steps li:last-child {
-        padding: var(--space-5) 0 0;
+        padding: var(--space-5) 0 var(--space-4);
     }
 
     .steps li::before {
-        top: -8px;
+        top: -7px;
         left: 0;
     }
 
@@ -358,206 +453,96 @@ h2 {
    WHAT IT DOES
 ========================================== */
 
-.does h2 {
-    margin-bottom: var(--space-6);
-}
-
-.does details {
-    border-top: 1px solid var(--rule);
-}
-
-.does details:last-of-type {
-    border-bottom: 1px solid var(--rule);
-}
-
-.does summary {
+.cards {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 1.5rem;
-    align-items: center;
-    gap: var(--space-1) var(--space-4);
-    padding: var(--space-4) 0;
-    list-style: none;
-    cursor: pointer;
+    border-block: 1px solid var(--line);
 }
 
-.does summary::-webkit-details-marker {
-    display: none;
+.cards article {
+    padding: var(--space-5) var(--pad) var(--space-6);
 }
 
-.does-name {
-    font-size: 1.6rem;
+.cards canvas {
+    display: block;
+    width: 288px;
+    max-width: 100%;
+    margin: 0 auto var(--space-5);
+}
+
+.cards h3 + p {
+    margin-top: var(--space-1);
+}
+
+.cards dl {
+    margin-top: var(--space-4);
+}
+
+.cards dt {
+    margin-top: var(--space-4);
+}
+
+.cards dd {
+    margin-top: var(--space-2);
     font-weight: 700;
-    line-height: 1.2;
 }
 
-.does summary:hover .does-name {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.2em;
+.cards dd.plain {
+    font-weight: 400;
 }
 
-.does-line {
-    grid-row: 2;
-}
-
-/* Plus and minus */
-
-.does summary::after {
-    content: "";
-    grid-row: 1 / span 2;
-    grid-column: 2;
-    width: 1.5rem;
-    height: 1.5rem;
-    background: currentColor;
-    clip-path: polygon(
-        43% 0, 57% 0, 57% 43%, 100% 43%, 100% 57%, 57% 57%,
-        57% 100%, 43% 100%, 43% 57%, 0 57%, 0 43%, 43% 43%
-    );
-}
-
-.does details[open] summary::after {
-    clip-path: polygon(0 43%, 100% 43%, 100% 57%, 0 57%);
-}
-
-.does dl {
-    display: grid;
-    gap: var(--space-4) var(--space-6);
-    padding: var(--space-2) 0 var(--space-6);
-}
-
-.does dt {
-    color: var(--muted);
-}
-
-.does dd {
-    max-width: 30rem;
+.does-more {
+    padding: var(--space-5) var(--pad);
     font-size: var(--text-lead);
 }
 
-.does dd + dd {
-    margin-top: var(--space-2);
+@media (min-width: 1000px) {
+
+    .cards {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .cards article + article {
+        border-left: 1px solid var(--line);
+    }
+
 }
 
-@media (min-width: 900px) {
+@media (max-width: 999px) {
 
-    .does summary {
-        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) 1.5rem;
-    }
-
-    .does-line {
-        grid-row: 1;
-        grid-column: 2;
-    }
-
-    .does summary::after {
-        grid-row: 1;
-        grid-column: 3;
-    }
-
-    .does dl {
-        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) 1.5rem;
-        gap: var(--space-4);
+    .cards article + article {
+        border-top: 1px solid var(--line);
     }
 
 }
 
 
 /* ==========================================
-   WHAT YOU CAN SAY: CROSSED TAPES
+   WHAT YOU CAN SAY
 ========================================== */
 
 .say {
-    padding-top: var(--space-7);
+    padding-bottom: 0;
 }
 
-.tapes {
-    position: relative;
-    height: calc(9vw + 11rem);
-    margin: 0 calc(var(--edge) * -1);
-    overflow: hidden;
-}
-
-.tape {
-    position: absolute;
-    top: 50%;
-    left: -5%;
-    width: 110%;
-    overflow: hidden;
-}
-
-.tape-plain {
-    background: var(--text);
-    color: var(--tape-ink);
-    transform: translateY(-50%) rotate(4.5deg);
-}
-
-.tape-signal {
-    background: var(--signal);
-    color: var(--on-signal);
-    transform: translateY(-50%) rotate(-4.5deg);
-}
-
-.tape-track {
-    display: flex;
-    width: max-content;
-    animation: tape 90s linear infinite;
-}
-
-.tape-signal .tape-track {
-    animation-direction: reverse;
-}
-
-.tapes.paused .tape-track {
-    animation-play-state: paused;
-}
-
-.tape-run {
-    display: flex;
-    flex-shrink: 0;
-}
-
-.tape-run span {
-    padding: 0.55rem 1.6rem;
-    font-size: 1.35rem;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-@keyframes tape {
-    to { transform: translateX(-50%); }
-}
-
-.say-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: var(--space-4);
-    margin-top: var(--space-5);
-}
+/* Every cell draws its own top and left line. The outer ones fall outside
+   the list and are cut off. */
 
 .say-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-    column-gap: var(--space-5);
-    margin-top: var(--space-6);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    margin: var(--space-6) calc(var(--pad) * -1) 0;
+    overflow: hidden;
+    border-top: 1px solid var(--line);
     list-style: none;
 }
 
 .say-list li {
-    padding: var(--space-3) 0;
-    border-top: 1px solid var(--rule);
-    font-size: var(--text-lead);
-}
-
-/* Nothing moves, so there is nothing to pause. */
-
-@media (prefers-reduced-motion: reduce) {
-
-    .tape-toggle {
-        display: none;
-    }
-
+    margin: -1px 0 0 -1px;
+    padding: var(--space-4) var(--pad);
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+    font-family: var(--font-mono);
+    overflow-wrap: break-word;
 }
 
 
@@ -566,29 +551,33 @@ h2 {
 ========================================== */
 
 .limits {
-    margin-top: var(--space-8);
-    padding-block: var(--space-7);
-    background: var(--off-white);
-    color: var(--charcoal);
-}
-
-html[data-theme="contrast"] .limits {
-    background: var(--bg);
-    color: var(--text);
-    border-block: 4px solid var(--text);
+    background: var(--surface);
 }
 
 .limits ul {
-    max-width: 52rem;
     margin-top: var(--space-6);
     list-style: none;
 }
 
 .limits li {
     padding: var(--space-4) 0;
-    border-top: 1px solid currentColor;
-    font-size: 1.5rem;
-    line-height: 1.35;
+    border-top: 1px solid var(--rule);
+    font-size: 1.25rem;
+    line-height: 1.4;
+}
+
+@media (min-width: 900px) {
+
+    .limits {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: var(--space-6);
+    }
+
+    .limits ul {
+        margin-top: 0;
+    }
+
 }
 
 
@@ -597,21 +586,23 @@ html[data-theme="contrast"] .limits {
 ========================================== */
 
 .closing {
-    padding-bottom: var(--space-8);
+    padding: clamp(4rem, 11vw, 8rem) var(--pad);
     text-align: center;
 }
 
 .closing h2 {
-    font-size: min(13vw, 14rem);
+    max-width: none;
+    margin-bottom: var(--space-5);
+    font-size: clamp(2rem, 5.4vw, 3.7rem);
 }
 
-.closing p {
-    margin: var(--space-4) 0 var(--space-5);
-    font-size: 1.6rem;
+.closing h2 span {
+    display: block;
 }
 
 .closing .btn {
-    min-height: 3.6rem;
+    min-height: 3.4rem;
+    padding-inline: var(--space-5);
     font-size: var(--text-lead);
 }
 
@@ -621,9 +612,7 @@ html[data-theme="contrast"] .limits {
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2) var(--space-6);
-    margin: 0 var(--edge);
-    padding: var(--space-4) 0 var(--space-5);
-    border-top: 1px solid var(--rule);
+    padding: var(--space-4) var(--pad) var(--space-5);
 }
 
 .site-footer nav {
@@ -634,17 +623,12 @@ html[data-theme="contrast"] .limits {
 
 @media (forced-colors: active) {
 
-    .hero h1 {
-        -webkit-text-stroke: 0;
-    }
-
     .hero-controls button[aria-pressed="true"] {
         outline: 3px solid Highlight;
         outline-offset: -3px;
     }
 
-    .steps li::before,
-    .does summary::after {
+    .steps li::before {
         forced-color-adjust: none;
         background: CanvasText;
     }

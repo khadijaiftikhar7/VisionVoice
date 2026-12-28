@@ -17,7 +17,10 @@
 <header class="topbar">
 
     <h1 class="wordmark">
-        <a href="{{ url_for('home') }}">VisionVoice</a>
+        <a class="brand" href="{{ url_for('home') }}">
+            <svg aria-hidden="true"><use href="#icon-brand"></use></svg>
+            VisionVoice
+        </a>
     </h1>
 
     <button class="btn" id="topSettingsBtn" type="button">

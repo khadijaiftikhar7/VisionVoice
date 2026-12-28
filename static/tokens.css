@@ -22,51 +22,75 @@
 }
 
 
+@font-face {
+    font-family: "Atkinson Hyperlegible Mono Variable";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Doto Variable";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("fonts/doto-latin-full-normal.woff2") format("woff2");
+}
+
+
 /* ==========================================
    PALETTE AND LIGHT THEME
 ========================================== */
 
 :root {
-    --navy: #10173A;
-    --navy-raised: #1B2553;
-    --charcoal: #1D1E23;
-    --off-white: #F2F0F3;
-    --off-white-sunk: #E4E0E7;
-    --pink: #FF6B9E;
-    --deep-pink: #B3124F;
+    --white: #FFFFFF;
+    --ink: #141414;
+    --ink-raised: #242424;
+    --stone: #F1F0ED;
+    --vermilion: #CF3413;
+    --vermilion-light: #FF6B47;
 
     color-scheme: light;
 
-    --bg: var(--off-white);
-    --surface: var(--off-white-sunk);
-    --text: var(--charcoal);
-    --muted: #55565E;
-    --rule: #7A7780;
-    --control-border: #7A7780;
+    --bg: var(--white);
+    --surface: var(--stone);
+    --text: var(--ink);
+    --muted: #626262;
 
-    --button-bg: var(--navy);
-    --button-text: var(--off-white);
-    --button-border: var(--navy);
+    /* --rule separates content. --line is only decoration: the page
+       frame, its hatching and its dots. */
+    --rule: #8A8883;
+    --line: #CBC9C4;
+    --control-border: #767470;
 
-    /* Signal: VisionVoice is attending to this. */
-    --signal: var(--deep-pink);
-    --on-signal: var(--off-white);
+    --button-bg: var(--ink);
+    --button-text: var(--white);
+    --button-border: var(--ink);
 
-    --focus: var(--navy);
+    /* Signal: VisionVoice is attending to this. Errors never use it. */
+    --signal: var(--vermilion);
+    --on-signal: var(--white);
+
+    --focus: var(--ink);
 
     /* The camera stage is dark in every theme. */
-    --stage-bg: var(--charcoal);
-    --stage-text: var(--off-white);
-    --stage-border: var(--charcoal);
+    --stage-bg: var(--ink);
+    --stage-text: var(--white);
+    --stage-border: var(--ink);
 
-    --overlay-box: var(--off-white);
-    --overlay-box-text: var(--charcoal);
-    --overlay-target: var(--pink);
-    --overlay-target-text: var(--navy);
-    --overlay-outline: var(--charcoal);
+    --overlay-box: var(--white);
+    --overlay-box-text: var(--ink);
+    --overlay-target: var(--vermilion-light);
+    --overlay-target-text: var(--ink);
+    --overlay-outline: var(--ink);
 
-    --font-display: "Archivo Variable", "Arial Narrow", Arial, sans-serif;
+    --font-display: "Archivo Variable", Arial, sans-serif;
     --font-body: "Atkinson Hyperlegible Next Variable", Verdana, sans-serif;
+    --font-mono: "Atkinson Hyperlegible Mono Variable", Consolas, monospace;
+
+    /* Dot-matrix numbers. Only for large, short text. */
+    --font-dots: "Doto Variable", "Archivo Variable", Arial, sans-serif;
 
     /* 1rem is 18px at the standard size. Nothing is set below
        --text-small, which keeps all text at 16px or more. */
@@ -88,6 +112,15 @@
 }
 
 
+/* Dots are harder to read than solid letters. */
+
+html[data-theme="contrast"],
+html[data-text-size="large"],
+html[data-text-size="extra-large"] {
+    --font-dots: var(--font-display);
+}
+
+
 /* ==========================================
    DARK THEME
 ========================================== */
@@ -95,24 +128,24 @@
 html[data-theme="dark"] {
     color-scheme: dark;
 
-    --bg: var(--navy);
-    --surface: var(--navy-raised);
-    --text: var(--off-white);
-    --muted: #B4B8CC;
-    --rule: #7681B5;
-    --control-border: #7681B5;
+    --bg: var(--ink);
+    --surface: var(--ink-raised);
+    --text: #F4F3F0;
+    --muted: #B3B1AC;
+    --rule: #85837E;
+    --line: #42413F;
+    --control-border: #85837E;
 
-    --button-bg: var(--navy-raised);
-    --button-text: var(--off-white);
-    --button-border: var(--off-white);
+    --button-bg: #F4F3F0;
+    --button-text: var(--ink);
+    --button-border: #F4F3F0;
 
-    --signal: var(--pink);
-    --on-signal: var(--navy);
+    --signal: var(--vermilion-light);
+    --on-signal: var(--ink);
 
-    --focus: var(--off-white);
+    --focus: var(--white);
 
-    /* Navy and charcoal look identical side by side. */
-    --stage-border: var(--off-white);
+    --stage-border: #85837E;
 }
 
 
@@ -128,6 +161,7 @@ html[data-theme="contrast"] {
     --text: #FFFFFF;
     --muted: #FFFFFF;
     --rule: #FFFFFF;
+    --line: #FFFFFF;
     --control-border: #FFFFFF;
 
     --button-bg: #FFFFFF;
@@ -192,7 +226,10 @@ body {
 h1,
 h2,
 h3 {
+    font-family: var(--font-display);
+    font-weight: 550;
     line-height: 1.2;
+    letter-spacing: -0.02em;
     overflow-wrap: break-word;
 }
 
@@ -306,12 +343,43 @@ a {
     border-color: var(--control-border);
 }
 
-/* Reserved for "Open the demo". */
+/* ==========================================
+   SHARED DETAILS
+========================================== */
 
-.btn-signal {
-    background: var(--signal);
-    color: var(--on-signal);
-    border-color: var(--signal);
+.wordmark {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: min(1.6rem, 6vw);
+    line-height: 1;
+    letter-spacing: -0.03em;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+}
+
+.brand svg {
+    width: 1.1em;
+    height: 1.1em;
+    flex-shrink: 0;
+}
+
+/* A short label in a thin box. */
+
+.tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    width: fit-content;
+    padding: 0.1em 0.5em;
+    border: 1px solid var(--rule);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    line-height: 1.5;
 }
 
 

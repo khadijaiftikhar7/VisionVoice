@@ -10,7 +10,7 @@
 
     /* Everything above and below the picture on a desktop screen, so the
        stage, direction guide and buttons fit without scrolling. */
-    --stage-surround: 19.8rem;
+    --stage-surround: 20.3rem;
 
     --note-height: 0rem;
 
@@ -22,7 +22,7 @@
 }
 
 :root:has(.sound-gate:not([hidden])) {
-    --stage-surround: 25rem;
+    --stage-surround: 25.5rem;
 }
 
 :root:has(.offline-note:not([hidden])) {
@@ -40,8 +40,7 @@ main:focus,
 }
 
 h2 {
-    font-size: var(--text-heading);
-    font-weight: 700;
+    font-size: 1.5rem;
 }
 
 .note {
@@ -84,18 +83,7 @@ h2 {
     padding: var(--space-2) var(--page-gutter);
 }
 
-.wordmark {
-    font-family: var(--font-display);
-    font-stretch: 62%;
-    font-weight: 750;
-    font-size: min(2.2rem, 10vw);
-    line-height: 1;
-    letter-spacing: -0.01em;
-}
-
 .wordmark a {
-    display: inline-flex;
-    align-items: center;
     min-height: var(--target);
     text-decoration: none;
 }
@@ -309,16 +297,25 @@ h2 {
 .section-heading {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-1) var(--space-4);
 }
 
 .section-status {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 var(--space-4);
+    gap: var(--space-1) var(--space-2);
     color: var(--muted);
     font-size: var(--text-small);
+}
+
+/* Short states sit in the same thin boxes as the landing page's tags. */
+
+:is(span.section-status, .section-status > span):not([data-error]) {
+    padding: 0.05em 0.5em;
+    border: 1px solid var(--rule);
+    color: var(--text);
+    font-family: var(--font-mono);
 }
 
 .camera .section-heading {
@@ -329,11 +326,35 @@ h2 {
 /* CAMERA STAGE */
 
 .stage {
+    position: relative;
     container-type: inline-size;
     width: min(100%, var(--stage-height) * var(--stage-ratio));
     background: var(--stage-bg);
     color: var(--stage-text);
     border: 1px solid var(--stage-border);
+}
+
+/* A small square on each corner, drawn as a dark one under a light one. */
+
+.stage::after {
+    --dark: linear-gradient(var(--stage-border) 0 0);
+    --light: linear-gradient(var(--bg) 0 0);
+
+    content: "";
+    position: absolute;
+    inset: -5px;
+    z-index: 6;
+    pointer-events: none;
+    background:
+        var(--light) 1px 1px / 7px 7px,
+        var(--light) calc(100% - 1px) 1px / 7px 7px,
+        var(--light) 1px calc(100% - 1px) / 7px 7px,
+        var(--light) calc(100% - 1px) calc(100% - 1px) / 7px 7px,
+        var(--dark) 0 0 / 9px 9px,
+        var(--dark) 100% 0 / 9px 9px,
+        var(--dark) 0 100% / 9px 9px,
+        var(--dark) 100% 100% / 9px 9px;
+    background-repeat: no-repeat;
 }
 
 .camera-placeholder {
@@ -410,9 +431,9 @@ html[data-camera-facing="user"] #cameraVideo {
     background: var(--overlay-target);
     color: var(--overlay-target-text);
     font-family: var(--font-display);
-    font-stretch: 62%;
-    font-weight: 800;
-    font-size: min(2.7rem, 12cqi);
+    font-stretch: 80%;
+    font-weight: 650;
+    font-size: min(2.5rem, 10cqi);
     line-height: 1;
 }
 
@@ -420,6 +441,8 @@ html[data-camera-facing="user"] #cameraVideo {
 
 .direction-guide span.active.phrase {
     padding: 0 2px;
+    font-stretch: 72%;
+    word-spacing: 0.12em;
     font-size: max(16px, min(1.35rem, 6cqi));
     text-align: center;
     text-wrap: balance;
@@ -515,6 +538,7 @@ html[data-camera-facing="user"] #cameraVideo {
 }
 
 .object-confidence {
+    font-family: var(--font-mono);
     text-align: right;
     font-variant-numeric: tabular-nums;
 }
@@ -525,10 +549,6 @@ html[data-camera-facing="user"] #cameraVideo {
 .scene {
     padding-top: var(--space-4);
     border-top: 1px solid var(--rule);
-}
-
-.scene .section-heading {
-    align-items: center;
 }
 
 .verbosity-options {
@@ -602,6 +622,9 @@ html[data-camera-facing="user"] #cameraVideo {
 
 .command-groups li {
     padding: var(--space-1) 0;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
 }
 
 
@@ -928,8 +951,8 @@ dialog::backdrop {
 @media (max-width: 420px) {
 
     .voice-mark {
-        width: 2.2rem;
-        height: 2.2rem;
+        width: min(2.2rem, 12vw);
+        height: min(2.2rem, 12vw);
     }
 
     html[data-text-size="extra-large"] .finder-controls {

@@ -14,12 +14,16 @@
     "Cancel search",
     "Go to sleep"
 ] %}
+{# A line across the whole page, with a small square on each side of the frame. #}
+{% macro rule(extra="") %}
+<div class="rule {{ extra }}" aria-hidden="true"><i></i><i></i></div>
+{% endmacro %}
 <!DOCTYPE html>
-<html lang="en" data-page="landing" data-theme="dark" data-text-size="standard">
+<html lang="en" data-page="landing" data-theme="light" data-text-size="standard">
 <head>
     {% include "_head.html" %}
     <link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">
-    <noscript><style>.hero-controls, .hero-result, .tape-toggle { display: none; }</style></noscript>
+    <noscript><style>.hero-art, .hero-controls, .hero-result, .does canvas { display: none; }</style></noscript>
 </head>
 
 <body>
@@ -28,10 +32,14 @@
 
 <a class="skip-link" href="#main">Skip to main content</a>
 
+<div class="page">
 
 <header class="site-header">
 
-    <p class="wordmark">VisionVoice</p>
+    <p class="wordmark brand">
+        <svg aria-hidden="true"><use href="#icon-brand"></use></svg>
+        VisionVoice
+    </p>
 
     <nav class="site-nav" aria-label="On this page">
         <a href="#how">How it works</a>
@@ -39,32 +47,39 @@
         <a href="#limits">Limits</a>
     </nav>
 
-    <a class="btn btn-signal" href="{{ url_for('demo') }}">Open the demo</a>
+    <a class="btn" href="{{ url_for('demo') }}">Open the demo</a>
 
 </header>
 
+{{ rule() }}
 
 <main id="main" tabindex="-1">
 
     <!-- HERO -->
     <section class="hero" aria-labelledby="heroTitle">
 
-        <div class="hero-art" aria-hidden="true">
-            <canvas id="heroCanvas"></canvas>
-        </div>
-
-        <h1 id="heroTitle">
-            <span>Point the camera.</span>
-            <span>Hear what&rsquo;s there.</span>
-        </h1>
-
         <div class="hero-copy">
+
+            <h1 id="heroTitle">
+                <span>Point the camera.</span>
+                <span class="quiet">Hear what&rsquo;s there.</span>
+            </h1>
+
             <p>
                 VisionVoice is a web app for blind and low-vision people.
                 It spots everyday objects through the camera and says where
                 they are.
             </p>
-            <a class="btn btn-signal" href="{{ url_for('demo') }}">Open the demo</a>
+
+            <div class="hero-links">
+                <a class="btn btn-primary" href="{{ url_for('demo') }}">Open the demo</a>
+                <a class="btn" href="#how">See how it works</a>
+            </div>
+
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+            <canvas id="heroCanvas"></canvas>
         </div>
 
         <!-- The same thirds the app uses to place an object. -->
@@ -87,11 +102,25 @@
 
     </section>
 
+    {{ rule("hatched") }}
+
+
+    <!-- FACTS: the numbers come from objects.js and spatial.js. -->
+    <section class="facts" aria-label="In numbers">
+        <p><span class="number">47</span> kinds of everyday object it can find</p>
+        <p><span class="number">9</span> positions it can name, from upper left to lower right</p>
+        <p><span class="number">1</span> image sent to Google, only when you ask for a description</p>
+    </section>
+
+    {{ rule() }}
+
 
     <!-- HOW IT WORKS -->
     <section class="how" id="how" aria-labelledby="howTitle">
 
-        <h2 id="howTitle">How it works</h2>
+        <p class="tag mark">How it works</p>
+
+        <h2 id="howTitle">You ask out loud. <span class="quiet">It looks, then answers.</span></h2>
 
         <ol class="steps" role="list">
             <li>
@@ -114,122 +143,83 @@
 
     </section>
 
+    {{ rule() }}
+
 
     <!-- WHAT IT DOES: replies are copied from the app's own code. -->
     <section class="does" aria-labelledby="doesTitle">
 
-        <h2 id="doesTitle">What it does</h2>
+        <div class="does-heading">
+            <p class="tag mark">What it does</p>
+            <h2 id="doesTitle">Find one thing, <span class="quiet">or ask what else is there.</span></h2>
+        </div>
 
-        <details>
-            <summary>
-                <span class="does-name">Find an object</span>
-                <span class="does-line">Search for one thing, and let words and beeps lead you to it.</span>
-            </summary>
-            <dl>
-                <div>
-                    <dt>You say</dt>
-                    <dd>"Find my bottle"</dd>
-                </div>
-                <div>
-                    <dt>You hear</dt>
-                    <dd>"Searching for bottle. Slowly move your camera."</dd>
-                    <dd>"Bottle, lower left."</dd>
+        <div class="cards">
+
+            <article>
+                <canvas data-picture="mug" data-width="288" data-height="216" aria-hidden="true"></canvas>
+                <h3>Find an object</h3>
+                <p>Search for one thing, and let words and beeps lead you to it.</p>
+                <dl>
+                    <dt class="tag">You say</dt>
+                    <dd>"Find my cup"</dd>
+                    <dt class="tag">You hear</dt>
+                    <dd>"Searching for cup. Slowly move your camera."</dd>
+                    <dd>"Cup, lower left."</dd>
                     <dd class="plain">
                         A beacon plays too. Its beeps move from ear to ear with
                         the object, rise when it is higher, and speed up as you
                         centre it.
                     </dd>
-                </div>
-            </dl>
-        </details>
+                </dl>
+            </article>
 
-        <details>
-            <summary>
-                <span class="does-name">Ask what&rsquo;s around</span>
-                <span class="does-line">Hear what the camera can see on one side, or everywhere.</span>
-            </summary>
-            <dl>
-                <div>
-                    <dt>You say</dt>
+            <article>
+                <canvas data-picture="chair" data-width="288" data-height="216" aria-hidden="true"></canvas>
+                <h3>Ask what&rsquo;s around</h3>
+                <p>Hear what the camera can see on one side, or everywhere in view.</p>
+                <dl>
+                    <dt class="tag">You say</dt>
                     <dd>"What is on my left?"</dd>
-                </div>
-                <div>
-                    <dt>You hear</dt>
-                    <dd>"Detected: bottle on the left of the camera view."</dd>
-                </div>
-            </dl>
-        </details>
+                    <dt class="tag">You hear</dt>
+                    <dd>"Detected: chair on the left of the camera view."</dd>
+                </dl>
+            </article>
 
-        <details>
-            <summary>
-                <span class="does-name">Describe the scene</span>
-                <span class="does-line">Get a short, normal or detailed description in plain words.</span>
-            </summary>
-            <dl>
-                <div>
-                    <dt>You say</dt>
+            <article>
+                <canvas data-picture="table" data-width="288" data-height="216" aria-hidden="true"></canvas>
+                <h3>Describe the scene</h3>
+                <p>Get a short, normal or detailed description in plain words.</p>
+                <dl>
+                    <dt class="tag">You say</dt>
                     <dd>"Describe my surroundings"</dd>
-                </div>
-                <div>
-                    <dt>You hear</dt>
+                    <dt class="tag">You hear</dt>
                     <dd>"Looking now."</dd>
                     <dd class="plain">
                         Then a description written by Google&rsquo;s Gemini from one
                         camera image. It is different every time and can be wrong.
                     </dd>
-                </div>
-            </dl>
-        </details>
+                </dl>
+            </article>
 
-        <details>
-            <summary>
-                <span class="does-name">Change the display</span>
-                <span class="does-line">Switch theme or text size without looking for a menu.</span>
-            </summary>
-            <dl>
-                <div>
-                    <dt>You say</dt>
-                    <dd>"Enable high contrast"</dd>
-                </div>
-                <div>
-                    <dt>You hear</dt>
-                    <dd>"High contrast mode enabled."</dd>
-                </div>
-            </dl>
-        </details>
+        </div>
+
+        <p class="does-more">
+            You can change the display by voice too. Say "Enable high contrast"
+            or "Increase text size".
+        </p>
 
     </section>
+
+    {{ rule() }}
 
 
     <!-- WHAT YOU CAN SAY -->
     <section class="say" id="commands" aria-labelledby="commandsTitle">
 
-        <div class="tapes" id="tapes" aria-hidden="true">
-            {% for tape in ["tape-plain", "tape-signal"] %}
-            <div class="tape {{ tape }}">
-                <div class="tape-track">
-                    {% for copy in range(2) %}
-                    <div class="tape-run">
-                        {% for command in (commands if tape == "tape-plain" else commands[6:] + commands[:6]) %}
-                        <span>{{ command }}</span>
-                        {% endfor %}
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-            {% endfor %}
-        </div>
+        <p class="tag mark">What you can say</p>
 
-        <div class="say-heading">
-
-            <h2 id="commandsTitle">What you can say</h2>
-
-            <button class="btn tape-toggle" id="tapeToggle" type="button">
-                <svg class="icon" aria-hidden="true"><use href="#icon-pause"></use></svg>
-                <span>Pause moving text</span>
-            </button>
-
-        </div>
+        <h2 id="commandsTitle">Say "Hey VisionVoice" once, <span class="quiet">then ask for what you need.</span></h2>
 
         <ul class="say-list" role="list">
             {% for command in commands %}
@@ -239,11 +229,16 @@
 
     </section>
 
+    {{ rule() }}
+
 
     <!-- LIMITS -->
     <section class="limits" id="limits" aria-labelledby="limitsTitle">
 
-        <h2 id="limitsTitle">What it can&rsquo;t do</h2>
+        <div>
+            <p class="tag mark">Limits</p>
+            <h2 id="limitsTitle">What it can&rsquo;t do. <span class="quiet">Read this before you rely on it.</span></h2>
+        </div>
 
         <ul role="list">
             <li>It is not a mobility aid and cannot tell you if a path is safe.</li>
@@ -258,20 +253,21 @@
 
     </section>
 
+    {{ rule("hatched") }}
+
 
     <!-- CLOSING -->
     <section class="closing" aria-labelledby="closingTitle">
 
-        <h2 id="closingTitle">Got a bottle nearby?</h2>
+        <h2 id="closingTitle">Got a bottle nearby? <span class="quiet">Go and find it.</span></h2>
 
-        <p>Go and find it.</p>
-
-        <a class="btn btn-signal" href="{{ url_for('demo') }}">Open the demo</a>
+        <a class="btn btn-primary" href="{{ url_for('demo') }}">Open the demo</a>
 
     </section>
 
 </main>
 
+{{ rule() }}
 
 <footer class="site-footer">
 
@@ -285,9 +281,12 @@
 
 </footer>
 
+</div>
+
 
 <script defer src="{{ url_for('static', filename='spatial.js') }}"></script>
 <script defer src="{{ url_for('static', filename='speech.js') }}"></script>
+<script defer src="{{ url_for('static', filename='dither.js') }}"></script>
 <script defer src="{{ url_for('static', filename='landing.js') }}"></script>
 
 </body>

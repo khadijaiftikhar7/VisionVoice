@@ -5,8 +5,8 @@
 <meta name="description" content="{{ page_description }}">
 
 {# Applies the saved theme and text size before the CSS paints, so the page
-   never flashes the wrong theme. The landing page is navy unless the visitor
-   uses high contrast. #}
+   never flashes the wrong theme. The landing page starts light unless the
+   visitor has chosen a theme or asks for more contrast. #}
 <script>
 window.visionvoiceApplyPreferences = function () {
 
@@ -30,12 +30,8 @@ window.visionvoiceApplyPreferences = function () {
 
     if (!theme) {
         theme = prefers("(prefers-contrast: more)") ? "contrast"
-            : prefers("(prefers-color-scheme: dark)") ? "dark"
+            : !landing && prefers("(prefers-color-scheme: dark)") ? "dark"
             : "light";
-    }
-
-    if (landing && theme !== "contrast") {
-        theme = "dark";
     }
 
     root.dataset.theme = theme;
@@ -58,7 +54,7 @@ window.addEventListener("pageshow", function (event) {
 </script>
 
 <link rel="icon" type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2310173A' d='M0 0h32v32H0z'/%3E%3Cpath fill='none' stroke='%23F2F0F3' stroke-width='3' d='M12 5H5v7M20 5h7v7M12 27H5v-7M20 27h7v-7'/%3E%3Cpath fill='%23FF6B9E' d='M12 12h8v8h-8z'/%3E%3C/svg%3E">
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23141414' d='M0 0h32v32H0z'/%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='3' d='M12 5H5v7M20 5h7v7M12 27H5v-7M20 27h7v-7'/%3E%3Cpath fill='%23FF6B47' d='M12 12h8v8h-8z'/%3E%3C/svg%3E">
 <link rel="preload" as="font" type="font/woff2" crossorigin
       href="{{ url_for('static', filename='fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') }}">
 <link rel="preload" as="font" type="font/woff2" crossorigin
