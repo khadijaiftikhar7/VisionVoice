@@ -12,15 +12,21 @@
        stage, direction guide and buttons fit without scrolling. */
     --stage-surround: 19.8rem;
 
+    --note-height: 0rem;
+
     --stage-min: 12rem;
-    --stage-height: clamp(var(--stage-min), 100vh - var(--stage-surround), 42rem);
-    --stage-height: clamp(var(--stage-min), 100dvh - var(--stage-surround), 42rem);
+    --stage-height: clamp(var(--stage-min), 100vh - var(--stage-surround) - var(--note-height), 42rem);
+    --stage-height: clamp(var(--stage-min), 100dvh - var(--stage-surround) - var(--note-height), 42rem);
 
     --bar-height: 0rem;
 }
 
 :root:has(.sound-gate:not([hidden])) {
     --stage-surround: 25rem;
+}
+
+:root:has(.offline-note:not([hidden])) {
+    --note-height: 3.6rem;
 }
 
 html {
@@ -92,6 +98,13 @@ h2 {
     align-items: center;
     min-height: var(--target);
     text-decoration: none;
+}
+
+.offline-note {
+    margin: 0 var(--page-gutter) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 3px solid var(--text);
+    font-weight: 700;
 }
 
 .sound-gate {

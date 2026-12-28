@@ -41,7 +41,7 @@
 
     // The library and the model are served by VisionVoice itself, so
     // detection works without internet access.
-    const vendor = document.currentScript.dataset.vendor;
+    const { vendor, models } = document.currentScript.dataset;
 
     // "lite_mobilenet_v2" is the fastest detector and "mobilenet_v2" the
     // most accurate. This is the only line to change to switch.
@@ -50,7 +50,7 @@
     // A model with no local copy comes from the library's own address,
     // which needs internet access.
     const LOCAL_MODELS = {
-        "lite_mobilenet_v2": vendor + "ssdlite_mobilenet_v2/model.json"
+        "lite_mobilenet_v2": models + "ssdlite_mobilenet_v2/model.json"
     };
 
     // On the page only when Flask runs in debug mode.

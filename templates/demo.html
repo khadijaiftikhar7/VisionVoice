@@ -30,6 +30,10 @@
 
 <main id="main" tabindex="-1">
 
+    <!-- Shown and spoken by voice.js when the connection drops. -->
+    <p class="offline-note" id="offlineNote" hidden></p>
+
+
     <!-- Shown by voice.js when the browser is blocking sound or the
          microphone has not been allowed yet. -->
     <div class="sound-gate" id="soundGate" hidden>
@@ -539,7 +543,8 @@
 <script defer src="{{ url_for('static', filename='spatial.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='ar.js') }}"
-        data-vendor="{{ url_for('static', filename='vendor/') }}"></script>
+        data-vendor="{{ url_for('static', filename='vendor/') }}"
+        data-models="{{ url_for('static', filename='models/') }}"></script>
 
 <script defer src="{{ url_for('static', filename='finder.js') }}"></script>
 

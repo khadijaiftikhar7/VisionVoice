@@ -37,6 +37,9 @@ let isSpeaking = false;
     const soundGateBtn =
         document.getElementById("soundGateBtn");
 
+    const offlineNote =
+        document.getElementById("offlineNote");
+
     const speechOutput =
         document.getElementById("speechOutput");
 
@@ -106,6 +109,13 @@ let isSpeaking = false;
             "buttons, or open this page in Chrome or Edge."
 
     };
+
+    // "Usually", because some browsers recognise speech on the device.
+
+    const OFFLINE =
+        "You're offline. Finding objects still works with the buttons. " +
+        "Scene descriptions need internet, and voice commands usually " +
+        "do too.";
 
     const FAILURE_TYPES = {
         "not-allowed": "permission",
@@ -432,6 +442,10 @@ let isSpeaking = false;
         scheduleRestart();
 
         scheduleCommandTimeout();
+
+        // If the page opened offline, this follows the first message.
+
+        announceOffline();
 
     }
 
@@ -922,9 +936,88 @@ let isSpeaking = false;
 
         updateUI();
 
-        speak(failure);
+        // Offline has its own message, so do not give two explanations.
+
+        if (type === "network" && !navigator.onLine) {
+
+            speak(
+                offlineSaid
+                    ? "Voice is off until you're online again."
+                    : `Voice is off. ${OFFLINE}`
+            );
+
+            offlineSaid = true;
+
+        } else {
+
+            speak(failure);
+
+        }
 
     }
+
+
+    // ======================================
+    // CONNECTION
+    // ======================================
+
+    let offlineSaid = false;
+
+
+    function showConnection() {
+
+        setText(offlineNote, OFFLINE);
+
+        offlineNote.hidden = navigator.onLine;
+
+    }
+
+
+    // Says it once for each time the connection drops, as soon as the
+    // browser allows sound.
+
+    function announceOffline() {
+
+        if (navigator.onLine || offlineSaid || !soundAllowed()) {
+            return;
+        }
+
+        offlineSaid = true;
+
+        speak(OFFLINE);
+
+    }
+
+
+    window.addEventListener("offline", () => {
+
+        showConnection();
+
+        announceOffline();
+
+    });
+
+
+    window.addEventListener("online", () => {
+
+        showConnection();
+
+        if (!offlineSaid) {
+            return;
+        }
+
+        offlineSaid = false;
+
+        speak(
+            failure === FAILURES.network
+                ? "You're online again. Press Turn on voice to use voice commands."
+                : "You're online again."
+        );
+
+    });
+
+
+    showConnection();
 
 
     // ======================================
@@ -998,6 +1091,12 @@ let isSpeaking = false;
 
         if (welcomePending && enabled) {
             welcome();
+        }
+
+        // The button that was pressed may be saying something already.
+
+        if (!isSpeaking) {
+            announceOffline();
         }
 
     }
