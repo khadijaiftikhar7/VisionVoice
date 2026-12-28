@@ -56,3 +56,15 @@ check("Bananas", null);
 check("What is at the top?", "direction", "top");
 check("What's at the bottom?", "direction", "bottom");
 check("What is in the middle?", "direction", "middle");
+
+
+// Beacon
+
+check("Beacon on", "beacon_on");
+check("Turn on the beacon", "beacon_on");
+check("Turn the beacon off", "beacon_off");
+check("Beacon off", "beacon_off");
+check("Bacon off", "beacon_off");
+check("Beacon louder", "beacon_louder");
+check("Make the beacon louder", "beacon_louder");
+check("Beacon quieter", "beacon_quieter");

@@ -674,6 +674,65 @@ dialog::backdrop {
     border-width: 0.4rem;
 }
 
+/* BEACON SETTINGS */
+
+.volume-row {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--rule);
+}
+
+.volume-row output {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+#beaconVolume {
+    appearance: none;
+    width: 100%;
+    height: var(--target);
+    margin: var(--space-1) 0 var(--space-3);
+    background: transparent;
+    cursor: pointer;
+    outline-offset: 0;
+}
+
+#beaconVolume::-webkit-slider-runnable-track {
+    height: 4px;
+    background: var(--control-border);
+}
+
+#beaconVolume::-moz-range-track {
+    height: 4px;
+    background: var(--control-border);
+}
+
+#beaconVolume::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.6rem;
+    height: 1.6rem;
+    margin-top: calc(2px - 0.8rem);
+    background: var(--text);
+    border: 0;
+}
+
+#beaconVolume::-moz-range-thumb {
+    width: 1.6rem;
+    height: 1.6rem;
+    background: var(--text);
+    border: 0;
+    border-radius: 0;
+}
+
+/* Room for two lines, so the dialog does not jump. */
+
+#beaconExampleText {
+    min-height: 3em;
+    margin-top: var(--space-2);
+}
+
 #settingsMessage {
     margin: var(--space-5) 0 var(--space-3);
 }
@@ -886,6 +945,10 @@ dialog::backdrop {
     .verbosity-btn.active {
         outline: 3px solid Highlight;
         outline-offset: -3px;
+    }
+
+    #beaconVolume {
+        appearance: auto;
     }
 
 }

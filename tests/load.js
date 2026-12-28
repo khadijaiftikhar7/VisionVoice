@@ -7,9 +7,14 @@ const vm = require("node:vm");
 
 module.exports = function load(...files) {
 
-    const window = {};
+    // Enough of a page for scripts that listen for events as they load.
 
-    const context = vm.createContext({ window, console, setTimeout });
+    const window = { addEventListener() {} };
+
+    const document = { addEventListener() {} };
+
+    const context =
+        vm.createContext({ window, document, console, setTimeout });
 
     files.forEach(file => {
 

@@ -293,6 +293,16 @@
             </div>
 
             <div>
+                <h3>Beacon</h3>
+                <ul>
+                    <li>Beacon on</li>
+                    <li>Beacon off</li>
+                    <li>Beacon louder</li>
+                    <li>Beacon quieter</li>
+                </ul>
+            </div>
+
+            <div>
                 <h3>Your surroundings</h3>
                 <ul>
                     <li>Describe my surroundings</li>
@@ -437,6 +447,55 @@
 
     <fieldset class="settings-group">
 
+        <legend>Finder guidance</legend>
+
+        <label class="setting-option">
+            <input type="radio" name="guidance" value="voice">
+            Voice only
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="guidance" value="beacon">
+            Beacon only
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="guidance" value="both" checked>
+            Voice and beacon
+        </label>
+
+        <p class="note">
+            The beacon is a series of beeps that lead you to an object.
+            Headphones help you hear left and right.
+        </p>
+
+    </fieldset>
+
+
+    <fieldset class="settings-group">
+
+        <legend>Beacon sound</legend>
+
+        <div class="volume-row">
+            <label for="beaconVolume">Beacon volume</label>
+            <output id="beaconVolumeValue" for="beaconVolume">50%</output>
+        </div>
+
+        <input type="range" id="beaconVolume"
+               min="10" max="100" step="10" value="50">
+
+        <button class="btn" id="beaconExampleBtn" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#icon-volume"></use></svg>
+            <span id="beaconExampleLabel">Play example</span>
+        </button>
+
+        <p id="beaconExampleText"></p>
+
+    </fieldset>
+
+
+    <fieldset class="settings-group">
+
         <legend>Camera direction</legend>
 
         <label class="setting-option">
@@ -470,6 +529,8 @@
      library after the page, so the buttons never wait for it. -->
 
 <script defer src="{{ url_for('static', filename='script.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='beacon.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='accessibility.js') }}"></script>
 

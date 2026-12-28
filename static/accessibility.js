@@ -209,6 +209,14 @@
 
         root.dataset.speechOutput = output;
 
+        // A screen reader cannot reach the page behind an open dialog, so
+        // in that mode the beacon example is announced from the dialog.
+
+        document.getElementById("beaconExampleText").setAttribute(
+            "aria-live",
+            output === "screen-reader" ? "polite" : "off"
+        );
+
         document.querySelectorAll(
             'input[name="speechOutput"]'
         ).forEach(input => {
@@ -252,6 +260,139 @@
         });
 
     });
+
+
+    // FINDER GUIDANCE
+
+    function applyGuidance(guidance, save = true) {
+
+        if (!["voice", "beacon", "both"].includes(guidance)) {
+            guidance = "both";
+        }
+
+        root.dataset.guidance = guidance;
+
+        document.querySelectorAll(
+            'input[name="guidance"]'
+        ).forEach(input => {
+
+            input.checked = input.value === guidance;
+
+        });
+
+        if (save) {
+            savePreference("visionvoice-guidance", guidance);
+        }
+
+        document.dispatchEvent(
+            new Event("visionvoice:guidance")
+        );
+
+    }
+
+
+    document.querySelectorAll(
+        'input[name="guidance"]'
+    ).forEach(input => {
+
+        input.addEventListener("change", () => {
+
+            if (input.checked) {
+                applyGuidance(input.value);
+            }
+
+        });
+
+    });
+
+
+    // BEACON VOLUME
+
+    const beaconVolume =
+        document.getElementById("beaconVolume");
+
+    const beaconVolumeValue =
+        document.getElementById("beaconVolumeValue");
+
+
+    function applyBeaconVolume() {
+
+        beaconVolumeValue.textContent = `${beaconVolume.value}%`;
+
+        window.VisionBeacon.setVolume(beaconVolume.value / 100);
+
+    }
+
+
+    beaconVolume.addEventListener("input", applyBeaconVolume);
+
+    beaconVolume.addEventListener("change", () => {
+
+        savePreference("visionvoice-beacon-volume", beaconVolume.value);
+
+    });
+
+
+    // BEACON EXAMPLE
+
+    const beaconExampleBtn =
+        document.getElementById("beaconExampleBtn");
+
+    const beaconExampleLabel =
+        document.getElementById("beaconExampleLabel");
+
+    const beaconExampleText =
+        document.getElementById("beaconExampleText");
+
+
+    beaconExampleBtn.addEventListener("click", async () => {
+
+        if (window.VisionBeacon.isExamplePlaying()) {
+
+            stopBeaconExample();
+
+            return;
+
+        }
+
+        beaconExampleLabel.textContent = "Stop example";
+
+        await window.VisionBeacon.playExample(text => {
+            beaconExampleText.textContent = text;
+        });
+
+        if (!window.VisionBeacon.isExamplePlaying()) {
+            resetBeaconExample();
+        }
+
+    });
+
+
+    function stopBeaconExample() {
+
+        if (window.VisionBeacon.isExamplePlaying()) {
+
+            window.VisionBeacon.stopExample();
+
+            window.VisionVoice.stopSpeaking();
+
+            resetBeaconExample();
+
+        }
+
+    }
+
+
+    function resetBeaconExample() {
+
+        beaconExampleLabel.textContent = "Play example";
+
+        beaconExampleText.textContent = "";
+
+    }
+
+
+    dialog?.addEventListener("close", stopBeaconExample);
 
 
     // CAMERA DIRECTION
@@ -354,6 +495,16 @@
     applySpeechOutput(readPreference("visionvoice-speech-output"), false);
 
     applyCameraFacing();
+
+    applyGuidance(readPreference("visionvoice-guidance"), false);
+
+    const savedVolume = Number(readPreference("visionvoice-beacon-volume"));
+
+    if (savedVolume >= 10 && savedVolume <= 100) {
+        beaconVolume.value = savedVolume;
+    }
+
+    applyBeaconVolume();
 
     window.addEventListener("pageshow", event => {
 

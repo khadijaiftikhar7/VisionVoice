@@ -94,6 +94,28 @@
             pattern: /^(?:find|locate|look for|where is|wheres|where are|can you find|can you see|search for) (?:my |the |a |an |some |any )?(.+)$/
         },
 
+        // Speech recognition sometimes hears "bacon".
+
+        {
+            intent: "beacon_on",
+            pattern: /^(?:(?:turn |switch )?(?:the )?(?:beacon|bacon) on|(?:turn on|switch on|start|enable) (?:the )?(?:beacon|bacon))$/
+        },
+
+        {
+            intent: "beacon_off",
+            pattern: /^(?:(?:turn |switch )?(?:the )?(?:beacon|bacon) off|(?:turn off|switch off|stop|disable) (?:the )?(?:beacon|bacon))$/
+        },
+
+        {
+            intent: "beacon_louder",
+            pattern: /^(?:make )?(?:the )?(?:(?:beacon|bacon) louder|louder (?:beacon|bacon))$/
+        },
+
+        {
+            intent: "beacon_quieter",
+            pattern: /^(?:make )?(?:the )?(?:(?:beacon|bacon) (?:quieter|softer)|quieter (?:beacon|bacon))$/
+        },
+
         {
             intent: "brief",
             pattern: /^(brief|brief mode|keep it brief|less detail|less details|short description)$/
@@ -271,6 +293,64 @@
             `Text size ${step > 0 ? "increased" : "decreased"} ` +
             `to ${next.replace("-", " ")}.`
         );
+
+    }
+
+
+    // ======================================
+    // BEACON
+    // ======================================
+
+    function switchBeacon(on) {
+
+        const isOn = document.documentElement.dataset.guidance !== "voice";
+
+        if (on === isOn) {
+
+            speak(`The beacon is already ${on ? "on" : "off"}.`);
+
+            return;
+
+        }
+
+        changeSetting("guidance", on ? "both" : "voice");
+
+        speak(
+            on
+                ? "Beacon on."
+                : "Beacon off. I will speak positions instead."
+        );
+
+    }
+
+
+    function stepBeaconVolume(step) {
+
+        const input = document.getElementById("beaconVolume");
+
+        const before = input.value;
+
+        // The slider keeps the value inside its own limits.
+
+        input.value = Number(before) + step;
+
+        if (input.value === before) {
+
+            speak(
+                step > 0
+                    ? "The beacon is already at its loudest."
+                    : "The beacon is already at its quietest."
+            );
+
+            return;
+
+        }
+
+        ["input", "change"].forEach(
+            type => input.dispatchEvent(new Event(type))
+        );
+
+        speak(`Beacon volume ${input.value} percent.`);
 
     }
 
@@ -460,6 +540,34 @@
             }
 
 
+            case "beacon_on":
+
+                switchBeacon(true);
+
+                break;
+
+
+            case "beacon_off":
+
+                switchBeacon(false);
+
+                break;
+
+
+            case "beacon_louder":
+
+                stepBeaconVolume(20);
+
+                break;
+
+
+            case "beacon_quieter":
+
+                stepBeaconVolume(-20);
+
+                break;
+
+
             case "brief":
 
             case "normal":
@@ -549,7 +657,7 @@
                     "enable or disable object detection, " +
                     "find an object such as a bottle or phone, " +
                     "tell you what I can find, " +
-                    "cancel a search, describe your surroundings, " +
+                    "cancel a search, turn the beacon on or off, describe your surroundings, " +
                     "list visible objects, change description detail, " +
                     "repeat a description, change accessibility settings, " +
                     "or go to sleep."

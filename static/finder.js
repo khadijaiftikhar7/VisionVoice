@@ -119,6 +119,74 @@
 
 
     // ======================================
+    // GUIDANCE: VOICE, BEACON OR BOTH
+    // ======================================
+
+    // "Beacon only" still speaks the start and end of a search. "Voice
+    // only" never makes a beacon sound.
+
+    function usesVoice() {
+
+        return document.documentElement.dataset.guidance !== "beacon";
+
+    }
+
+
+    function usesBeacon() {
+
+        return document.documentElement.dataset.guidance !== "voice";
+
+    }
+
+
+    function updateBeacon() {
+
+        if (activeTarget && usesBeacon()) {
+            window.VisionBeacon.start();
+        } else {
+            window.VisionBeacon.stop();
+        }
+
+    }
+
+
+    document.addEventListener("visionvoice:guidance", updateBeacon);
+
+
+    // Said with the first search that uses the beacon, once per browser.
+
+    const HEADPHONES_KEY = "visionvoice-headphones-tip";
+
+    let headphonesTipSaid = false;
+
+    function headphonesTip() {
+
+        if (!usesBeacon() || headphonesTipSaid) {
+            return "";
+        }
+
+        headphonesTipSaid = true;
+
+        try {
+
+            if (localStorage.getItem(HEADPHONES_KEY)) {
+                return "";
+            }
+
+            localStorage.setItem(HEADPHONES_KEY, "said");
+
+        } catch {
+
+            // Without storage it is said once per visit.
+
+        }
+
+        return " Headphones help you hear left and right.";
+
+    }
+
+
+    // ======================================
     // UPDATE DIRECTION INDICATOR
     // ======================================
 
@@ -302,8 +370,11 @@
         setText(findObjectLabel, "Search again");
 
         announce(
-            `Searching for ${target.name}. Slowly move your camera.`
+            `Searching for ${target.name}. Slowly move your camera.` +
+            headphonesTip()
         );
+
+        updateBeacon();
 
     }
 
@@ -348,6 +419,8 @@
         lastAnnouncementTime = 0;
 
         lossPending = false;
+
+        updateBeacon();
 
         updateDirection(null);
 
@@ -427,6 +500,8 @@
 
             if (missingFrames >= REQUIRED_FRAMES) {
 
+                window.VisionBeacon.lost();
+
                 const name = activeTarget.name;
 
                 const lostMessage =
@@ -455,11 +530,19 @@
 
                 // Wait for other speech to finish, then say it once.
 
-                if (lossPending && !speechBusy()) {
+                if (
+                    lossPending &&
+                    !speechBusy() &&
+                    !window.VisionBeacon.isExamplePlaying()
+                ) {
 
                     lossPending = false;
 
-                    announce(lostMessage);
+                    // In "Beacon only" the falling tone says this.
+
+                    if (usesVoice()) {
+                        announce(lostMessage);
+                    }
 
                 }
 
@@ -472,6 +555,10 @@
         missingFrames = 0;
 
         const selectedObject = lastSeen = chooseMatch(matches);
+
+        // The beacon follows every detection. The words wait for three.
+
+        window.VisionBeacon.update(selectedObject);
 
         // Near an edge, stay in the confirmed zone until the object has
         // clearly left it.
@@ -532,6 +619,10 @@
         const now = Date.now();
 
         if (
+
+            usesVoice() &&
+
+            !window.VisionBeacon.isExamplePlaying() &&
 
             message !== lastAnnouncement &&
 

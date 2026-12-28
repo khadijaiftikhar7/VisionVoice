@@ -53,6 +53,13 @@ let isSpeaking = false;
 
     let awake = false;
 
+    // Set by "go to sleep". Voice that has not been woken yet is not
+    // asleep in this sense.
+    let asleep = false;
+
+    // What other modules were last told, see announceState().
+    let announcedState = "";
+
     let commandTimer = null;
     let restartTimer = null;
 
@@ -226,6 +233,32 @@ let isSpeaking = false;
 
             enabled && awake && !isSpeaking && !processing
 
+        );
+
+        announceState();
+
+    }
+
+
+    // The beacon gets quieter during speech and stops during sleep.
+
+    function announceState() {
+
+        const detail = {
+            speaking: isSpeaking && !speechPaused,
+            asleep
+        };
+
+        const key = JSON.stringify(detail);
+
+        if (key === announcedState) {
+            return;
+        }
+
+        announcedState = key;
+
+        document.dispatchEvent(
+            new CustomEvent("visionvoice:voice-state", { detail })
         );
 
     }
@@ -584,6 +617,8 @@ let isSpeaking = false;
 
         awake = false;
 
+        asleep = true;
+
         clearCommandTimeout();
 
         updateUI();
@@ -609,6 +644,8 @@ let isSpeaking = false;
 
         awake = true;
 
+        asleep = false;
+
         updateUI();
 
         speak("I'm listening.");
@@ -629,6 +666,8 @@ let isSpeaking = false;
         clearCommandTimeout();
 
         awake = true;
+
+        asleep = false;
 
         processing = true;
 
@@ -869,6 +908,8 @@ let isSpeaking = false;
 
         awake = false;
 
+        asleep = false;
+
         awaitingFirstStart = false;
 
         welcomePending = false;
@@ -1103,6 +1144,8 @@ let isSpeaking = false;
         enabled = false;
 
         awake = false;
+
+        asleep = false;
 
         awaitingFirstStart = false;
 
