@@ -5,16 +5,22 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
+// The first argument can be an object to add to the window.
+
 module.exports = function load(...files) {
+
+    const extras = typeof files[0] === "object" ? files.shift() : {};
 
     // Enough of a page for scripts that listen for events as they load.
 
-    const window = { addEventListener() {} };
+    const window = { addEventListener() {}, ...extras };
 
     const document = { addEventListener() {} };
 
     const context =
-        vm.createContext({ window, document, console, setTimeout });
+        vm.createContext({
+            window, document, console, setTimeout, clearTimeout, ...extras
+        });
 
     files.forEach(file => {
 

@@ -68,7 +68,6 @@ let isSpeaking = false;
 
     let speechVersion = 0;
     let speechTimer = null;
-    let currentUtterance = null;
 
     // The message being spoken, in short pieces, and the current piece.
     let speechParts = [];
@@ -454,48 +453,39 @@ let isSpeaking = false;
 
         const version = speechVersion;
 
-        // Chrome can drop the end event if nothing holds the utterance.
+        window.VisionSpeech.say(speechParts[speechIndex], {
 
-        const utterance = currentUtterance =
-            new SpeechSynthesisUtterance(speechParts[speechIndex]);
+            onend() {
 
-        utterance.lang = "en-IN";
+                // Ignore events from cancelled speech
 
-        utterance.rate = 0.95;
+                if (version !== speechVersion) {
+                    return;
+                }
 
-        utterance.pitch = 1;
+                speechIndex++;
 
-        utterance.onend = () => {
+                if (speechIndex < speechParts.length) {
+                    speakCurrentPart();
+                } else {
+                    finishSpeech();
+                }
 
-            // Ignore events from cancelled speech
+            },
 
-            if (version !== speechVersion) {
-                return;
+            onerror(event) {
+
+                if (event.error === "not-allowed") {
+                    showSoundGate();
+                }
+
+                if (version === speechVersion) {
+                    finishSpeech();
+                }
+
             }
 
-            speechIndex++;
-
-            if (speechIndex < speechParts.length) {
-                speakCurrentPart();
-            } else {
-                finishSpeech();
-            }
-
-        };
-
-        utterance.onerror = event => {
-
-            if (event.error === "not-allowed") {
-                showSoundGate();
-            }
-
-            if (version === speechVersion) {
-                finishSpeech();
-            }
-
-        };
-
-        window.speechSynthesis.speak(utterance);
+        });
 
     }
 
@@ -520,7 +510,7 @@ let isSpeaking = false;
 
         suspendRecognition();
 
-        window.speechSynthesis?.cancel();
+        window.VisionSpeech.cancel();
 
         updateUI();
 
@@ -571,7 +561,7 @@ let isSpeaking = false;
 
         speechVersion++;
 
-        window.speechSynthesis.cancel();
+        window.VisionSpeech.cancel();
 
         updateUI();
 
@@ -606,7 +596,7 @@ let isSpeaking = false;
 
         clearTimeout(speechTimer);
 
-        window.speechSynthesis?.cancel();
+        window.VisionSpeech.cancel();
 
         speechOutput.textContent = "";
 

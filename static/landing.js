@@ -656,23 +656,14 @@
 
         hearBtn.addEventListener("click", () => {
 
-            const utterance =
-                new SpeechSynthesisUtterance(sentence.textContent);
+            window.VisionSpeech.cancel();
 
-            // The same voice settings as the demo.
-
-            utterance.lang = "en-IN";
-
-            utterance.rate = 0.95;
-
-            window.speechSynthesis.cancel();
-
-            window.speechSynthesis.speak(utterance);
+            window.VisionSpeech.say(sentence.textContent);
 
         });
 
         window.addEventListener("pagehide", () => {
-            window.speechSynthesis.cancel();
+            window.VisionSpeech.cancel();
         });
 
     } else {
