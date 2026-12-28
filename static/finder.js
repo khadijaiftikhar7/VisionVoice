@@ -23,6 +23,7 @@
     const directionGuide =
         document.getElementById("directionGuide");
 
+    // The object being looked for: { name, labels }.
     let activeTarget = null;
     let stableDirection = null;
     let candidateDirection = null;
@@ -44,68 +45,48 @@
 
 
     // ======================================
-    // VOICE COMMAND ALIASES
+    // OBJECT LIST
     // ======================================
 
-    const objectAliases = {
-
-        "bottle": "bottle",
-        "water bottle": "bottle",
-
-        "phone": "cell phone",
-        "mobile": "cell phone",
-        "mobile phone": "cell phone",
-        "cell phone": "cell phone",
-
-        "chair": "chair",
-
-        "laptop": "laptop",
-
-        "cup": "cup",
-        "mug": "cup",
-
-        "book": "book",
-
-        "bag": "backpack",
-        "backpack": "backpack",
-
-        "keyboard": "keyboard",
-
-        "remote": "remote",
-        "remote control": "remote",
-
-        "person": "person"
-
-    };
+    // "Find my bag" looks for more than one type. Pressing Search again
+    // repeats the same words, until the dropdown is changed.
+    let lastSpokenName = null;
 
 
-    // "cell phone" is the detector's name. People say "phone".
+    window.VisionObjects.categories.forEach(category => {
 
-    function displayName(target) {
+        const group = document.createElement("optgroup");
 
-        return target === "cell phone" ? "phone" : target;
+        group.label = category.name;
 
-    }
+        category.objects.forEach(({ label, name }) => {
+
+            group.append(
+                new Option(name[0].toUpperCase() + name.slice(1), label)
+            );
+
+        });
+
+        targetObject.append(group);
+
+    });
+
+    targetObject.value = "bottle";
 
 
-    function resolveTarget(objectName) {
+    targetObject.addEventListener("change", () => {
 
-        const name = String(objectName).toLowerCase().trim();
+        lastSpokenName = null;
 
-        return Object.hasOwn(objectAliases, name)
-            ? objectAliases[name]
-            : null;
-
-    }
+    });
 
 
-    function supportedNames() {
+    // The dropdown holds the detector's names, so "wine glass" and
+    // "backpack" chosen there never widen to "glass" or "bag".
 
-        const names = [
-            ...new Set(Object.values(objectAliases))
-        ].map(displayName);
+    function selectedName() {
 
-        return names.slice(0, -1).join(", ") + " or " + names.at(-1);
+        return window.VisionObjects.displayName(targetObject.value);
 
     }
 
@@ -171,7 +152,7 @@
         pendingSearch = search;
 
         const message =
-            `Getting the camera ready to find the ${displayName(target)}.`;
+            `Getting the camera ready to find the ${target.name}.`;
 
         setText(finderStatus, message);
 
@@ -221,13 +202,12 @@
 
     async function startSearch(objectName) {
 
-        const target = resolveTarget(objectName);
+        const target = window.VisionObjects.resolve(objectName);
 
         if (!target) {
 
             const message =
-                `I cannot find ${objectName}. ` +
-                `I can look for a ${supportedNames()}.`;
+                window.VisionObjects.describeUnsupported(objectName);
 
             setText(finderStatus, message);
 
@@ -237,7 +217,9 @@
 
         }
 
-        targetObject.value = target;
+        targetObject.value = target.labels[0];
+
+        lastSpokenName = objectName;
 
         if (
             !window.VisionAR.isActive() &&
@@ -267,7 +249,7 @@
 
         setText(
             finderStatus,
-            `Searching for ${displayName(target)}.`
+            `Searching for ${target.name}.`
         );
 
         cancelFindBtn.hidden = false;
@@ -275,7 +257,7 @@
         setText(findObjectLabel, "Search again");
 
         announce(
-            `Searching for ${displayName(target)}. Slowly move your camera.`
+            `Searching for ${target.name}. Slowly move your camera.`
         );
 
     }
@@ -349,7 +331,8 @@
 
     function isMatch(object) {
 
-        return object.label === activeTarget;
+        return !!activeTarget &&
+            activeTarget.labels.includes(object.label);
 
     }
 
@@ -375,7 +358,7 @@
 
             if (missingFrames >= REQUIRED_FRAMES) {
 
-                const name = displayName(activeTarget);
+                const name = activeTarget.name;
 
                 const lostMessage =
                     `Lost sight of the ${name}. Move the camera slowly.`;
@@ -459,7 +442,7 @@
 
             : `on the ${direction.toLowerCase()}`;
 
-        const name = displayName(activeTarget);
+        const name = activeTarget.name;
 
         const message =
             `${name[0].toUpperCase()}${name.slice(1)} ` +
@@ -498,7 +481,7 @@
 
     findObjectBtn.addEventListener("click", () => {
 
-        startSearch(targetObject.value);
+        startSearch(lastSpokenName ?? selectedName());
 
     });
 
@@ -541,7 +524,7 @@
         stop: stopSearch,
 
         getTarget() {
-            return activeTarget;
+            return activeTarget?.labels[0] ?? null;
         },
 
         matches: isMatch

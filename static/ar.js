@@ -43,6 +43,20 @@
     // detection works without internet access.
     const vendor = document.currentScript.dataset.vendor;
 
+    // "lite_mobilenet_v2" is the fastest detector and "mobilenet_v2" the
+    // most accurate. This is the only line to change to switch.
+    const MODEL_BASE = "lite_mobilenet_v2";
+
+    // A model with no local copy comes from the library's own address,
+    // which needs internet access.
+    const LOCAL_MODELS = {
+        "lite_mobilenet_v2": vendor + "ssdlite_mobilenet_v2/model.json"
+    };
+
+    // On the page only when Flask runs in debug mode.
+    const detectionTiming =
+        document.getElementById("detectionTiming");
+
     let modelFailed = false;
 
     const sleep = ms =>
@@ -90,8 +104,8 @@
             console.log("Backend:", tf.getBackend());
 
             model = await cocoSsd.load({
-                base: "lite_mobilenet_v2",
-                modelUrl: vendor + "ssdlite_mobilenet_v2/model.json"
+                base: MODEL_BASE,
+                modelUrl: LOCAL_MODELS[MODEL_BASE]
             });
 
             window.visionObjectModel = model;
@@ -313,7 +327,7 @@
 
                 // Label
 
-                const label = `${object.label} ${object.confidence}%`;
+                const label = `${object.name} ${object.confidence}%`;
 
                 context.font =
                     `700 ${style.fontSize}px ${style.fontFamily}`;
@@ -444,7 +458,7 @@
             const name = document.createElement("span");
 
             name.className = "object-name";
-            name.textContent = object.label;
+            name.textContent = object.name;
 
             const direction = document.createElement("span");
 
@@ -550,6 +564,49 @@
 
 
     // ======================================
+    // DETECTION SPEED (DEVELOPMENT ONLY)
+    // ======================================
+
+    const TIMING_SAMPLES = 20;
+
+    let timings = [];
+
+
+    // The first detections are slow while the model warms up. They drop
+    // out of the average after 20 more.
+
+    function recordTiming(startedAt) {
+
+        if (!detectionTiming) {
+            return;
+        }
+
+        const now = performance.now();
+
+        timings.push({ duration: now - startedAt, at: now });
+
+        timings = timings.slice(-TIMING_SAMPLES);
+
+        const average = timings.reduce(
+            (total, timing) => total + timing.duration, 0
+        ) / timings.length;
+
+        const span = now - timings[0].at;
+
+        const rate = span ? (timings.length - 1) * 1000 / span : 0;
+
+        setText(
+            detectionTiming,
+            `Development only. ${MODEL_BASE} on ${tf.getBackend()}: ` +
+            `${Math.round(average)} ms per detection ` +
+            `(average of ${timings.length}), ` +
+            `${rate.toFixed(1)} results a second.`
+        );
+
+    }
+
+
+    // ======================================
     // REAL-TIME DETECTION LOOP
     // ======================================
 
@@ -589,12 +646,16 @@
 
             const activeSession = session;
 
+            const startedAt = performance.now();
+
             // Run local object detection
             const predictions = await model.detect(
                 video,
                 15,
                 window.VisionSpatial.confidenceThreshold
             );
+
+            recordTiming(startedAt);
 
             // Ignore stale results if AR was stopped
             if (

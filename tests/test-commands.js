@@ -1,0 +1,51 @@
+const assert = require("node:assert/strict");
+
+const load = require("./load");
+
+const { VisionCommands } = load("commands.js");
+
+const check = (text, intent, argument = null) => {
+    const parsed = VisionCommands.parse(text);
+    assert.equal(parsed?.intent ?? null, intent, text);
+    if (argument) {
+        assert.equal(parsed.argument, argument, text);
+    }
+};
+
+
+// Finding
+
+check("Find my bottle", "find", "bottle");
+check("Where is my phone?", "find", "phone");
+check("Where's the remote?", "find", "remote");
+check("Where are my scissors?", "find", "scissors");
+check("Find some oranges", "find", "oranges");
+check("Can you find my keys", "find", "keys");
+check("Please look for a wine glass", "find", "wine glass");
+check("Cancel search", "cancel_search");
+
+check("What can you find?", "findable");
+check("What can I find?", "findable");
+check("What objects can you find?", "findable");
+
+
+// Commands that existed before
+
+check("Start camera", "camera_on");
+check("Stop camera", "camera_off");
+check("Enable AR", "ar_on");
+check("Disable AR", "ar_off");
+check("Describe my surroundings", "describe");
+check("What can you see?", "objects");
+check("What objects can you see?", "objects");
+check("What is on my left?", "direction", "left");
+check("What is on the right?", "direction", "right");
+check("What is in the centre?", "direction", "centre");
+check("Keep it brief", "brief");
+check("More details", "detailed");
+check("Repeat", "repeat");
+check("Enable high contrast", "theme_contrast");
+check("Increase text size", "text_large");
+check("Help", "help");
+check("Go to sleep", "sleep");
+check("Bananas", null);

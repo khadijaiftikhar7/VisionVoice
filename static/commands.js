@@ -85,8 +85,13 @@
         },
 
         {
+            intent: "findable",
+            pattern: /^what (?:can|(?:objects|things) can) (?:you|i) (?:find|look for|search for)$/
+        },
+
+        {
             intent: "find",
-            pattern: /^(?:find|locate|look for|where is|wheres|can you find|can you see|search for) (?:my |the |a |an )?(.+)$/
+            pattern: /^(?:find|locate|look for|where is|wheres|where are|can you find|can you see|search for) (?:my |the |a |an |some |any )?(.+)$/
         },
 
         {
@@ -354,6 +359,13 @@
             }
 
 
+            case "findable":
+
+                speak(window.VisionObjects.describeCategories());
+
+                break;
+
+
             case "cancel_search":
 
                 window.VisionFinder?.stop();
@@ -524,7 +536,8 @@
                 speak(
                     "You can ask me to start or stop the camera, " +
                     "enable or disable object detection, " +
-                    "find a bottle, phone, chair or laptop, " +
+                    "find an object such as a bottle or phone, " +
+                    "tell you what I can find, " +
                     "cancel a search, describe your surroundings, " +
                     "list visible objects, change description detail, " +
                     "repeat a description, change accessibility settings, " +

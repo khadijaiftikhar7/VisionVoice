@@ -7,6 +7,15 @@ window.VisionSpatial = {
 
     confidenceThreshold: 0.60,
 
+    // The name people use, such as "phone" for "cell phone". The landing
+    // page runs this file without the object list.
+    getName(label) {
+
+        return window.VisionObjects?.displayName(label) ?? label;
+
+    },
+
+
     // Calculate an object's horizontal position
     getDirection(bbox, frameWidth) {
 
@@ -60,6 +69,8 @@ window.VisionSpatial = {
 
                 label: object.class,
 
+                name: this.getName(object.class),
+
                 confidence: Math.round(object.score * 100),
 
                 bbox: object.bbox,
@@ -96,11 +107,11 @@ window.VisionSpatial = {
 
             if (object.direction === "Centre") {
 
-                return `${object.label} in the centre of the camera view`;
+                return `${object.name} in the centre of the camera view`;
 
             }
 
-            return `${object.label} on the ${object.direction.toLowerCase()} of the camera view`;
+            return `${object.name} on the ${object.direction.toLowerCase()} of the camera view`;
 
         });
 

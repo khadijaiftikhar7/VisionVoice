@@ -144,6 +144,12 @@
                 Describe sends one camera image to Google Gemini.
             </p>
 
+            {% if config.DEBUG %}
+            <p class="note" id="detectionTiming">
+                Development only. Enable AR to measure detection speed.
+            </p>
+            {% endif %}
+
         </section>
 
 
@@ -158,18 +164,8 @@
 
                 <div class="finder-controls">
 
-                    <select id="targetObject">
-                        <option value="bottle">Bottle</option>
-                        <option value="cell phone">Phone</option>
-                        <option value="chair">Chair</option>
-                        <option value="laptop">Laptop</option>
-                        <option value="cup">Cup</option>
-                        <option value="book">Book</option>
-                        <option value="backpack">Backpack</option>
-                        <option value="keyboard">Keyboard</option>
-                        <option value="remote">Remote</option>
-                        <option value="person">Person</option>
-                    </select>
+                    <!-- finder.js fills this from objects.js. -->
+                    <select id="targetObject"></select>
 
                     <button class="btn btn-primary" id="findObjectBtn" type="button">
                         <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
@@ -291,6 +287,7 @@
                 <ul>
                     <li>Find my bottle</li>
                     <li>Where is my phone?</li>
+                    <li>What can you find?</li>
                     <li>Cancel search</li>
                 </ul>
             </div>
@@ -452,6 +449,8 @@
 <script defer src="{{ url_for('static', filename='script.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='accessibility.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='objects.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='spatial.js') }}"></script>
 
