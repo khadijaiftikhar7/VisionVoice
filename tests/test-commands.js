@@ -49,3 +49,10 @@ check("Increase text size", "text_large");
 check("Help", "help");
 check("Go to sleep", "sleep");
 check("Bananas", null);
+
+
+// High, low and middle
+
+check("What is at the top?", "direction", "top");
+check("What's at the bottom?", "direction", "bottom");
+check("What is in the middle?", "direction", "middle");

@@ -228,10 +228,10 @@
     }
 
 
-    function readSpeechOutput() {
+    function readPreference(key) {
 
         try {
-            return localStorage.getItem("visionvoice-speech-output");
+            return localStorage.getItem(key);
         } catch {
             return null;
         }
@@ -254,6 +254,89 @@
     });
 
 
+    // CAMERA DIRECTION
+    // "user" points at the user and "environment" points away. The user's
+    // own choice comes first, then what the browser reports. Laptops
+    // often report nothing, and their cameras face the user.
+
+    const FACINGS = ["environment", "user"];
+
+    let chosenFacing = readPreference("visionvoice-camera-facing");
+
+    let reportedFacing = null;
+
+
+    function isHandheld() {
+
+        return navigator.userAgentData?.mobile ||
+            /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+
+            // iPads describe themselves as a Mac.
+
+            (/Macintosh/.test(navigator.userAgent) &&
+                navigator.maxTouchPoints > 1);
+
+    }
+
+
+    function applyCameraFacing() {
+
+        const facing =
+            [chosenFacing, reportedFacing].find(
+                value => FACINGS.includes(value)
+            ) || (isHandheld() ? "environment" : "user");
+
+        document.querySelectorAll(
+            'input[name="cameraFacing"]'
+        ).forEach(input => {
+
+            input.checked = input.value === facing;
+
+        });
+
+        if (root.dataset.cameraFacing !== facing) {
+
+            root.dataset.cameraFacing = facing;
+
+            document.dispatchEvent(
+                new Event("visionvoice:camera-facing")
+            );
+
+        }
+
+    }
+
+
+    document.addEventListener("visionvoice:camera-started", event => {
+
+        reportedFacing = event.detail.facingMode;
+
+        applyCameraFacing();
+
+    });
+
+
+    document.querySelectorAll(
+        'input[name="cameraFacing"]'
+    ).forEach(input => {
+
+        input.addEventListener("change", () => {
+
+            if (input.checked) {
+
+                chosenFacing = input.value;
+
+                savePreference("visionvoice-camera-facing", chosenFacing);
+
+                applyCameraFacing();
+
+            }
+
+        });
+
+    });
+
+
     // MATCH THE CONTROLS TO THE CURRENT SETTINGS
     // The inline script in _head.html has already applied the saved
     // or system preferences to <html>.
@@ -268,7 +351,9 @@
 
     syncControls();
 
-    applySpeechOutput(readSpeechOutput(), false);
+    applySpeechOutput(readPreference("visionvoice-speech-output"), false);
+
+    applyCameraFacing();
 
     window.addEventListener("pageshow", event => {
 

@@ -25,8 +25,14 @@
 
     // The object being looked for: { name, labels }.
     let activeTarget = null;
-    let stableDirection = null;
-    let candidateDirection = null;
+
+    // The confirmed zone and the one waiting to be confirmed, each as
+    // { direction, vertical }.
+    let stablePosition = null;
+    let candidatePosition = null;
+
+    // Where the followed object was last seen.
+    let lastSeen = null;
 
     let consecutiveFrames = 0;
     let missingFrames = 0;
@@ -62,7 +68,7 @@
         category.objects.forEach(({ label, name }) => {
 
             group.append(
-                new Option(name[0].toUpperCase() + name.slice(1), label)
+                new Option(capitalize(name), label)
             );
 
         });
@@ -116,17 +122,55 @@
     // UPDATE DIRECTION INDICATOR
     // ======================================
 
-    function updateDirection(direction) {
+    // Three columns, as before. The active one shows the full position,
+    // such as "Lower left".
+
+    function updateDirection(position) {
 
         directionGuide.querySelectorAll("span")
             .forEach(element => {
 
+                const { direction } = element.dataset;
+
+                const active = direction === position?.direction;
+
+                element.classList.toggle("active", active);
+
                 element.classList.toggle(
-                    "active",
-                    element.dataset.direction === direction
+                    "phrase",
+                    active && position.vertical !== "Middle"
+                );
+
+                setText(
+                    element,
+                    active ? capitalize(describe(position)) : direction
                 );
 
             });
+
+        window.VisionAR.redraw();
+
+    }
+
+
+    function describe({ direction, vertical }) {
+
+        return window.VisionSpatial.describePosition(direction, vertical);
+
+    }
+
+
+    function capitalize(text) {
+
+        return text[0].toUpperCase() + text.slice(1);
+
+    }
+
+
+    function isSamePosition(a, b) {
+
+        return a?.direction === b?.direction &&
+            a?.vertical === b?.vertical;
 
     }
 
@@ -234,8 +278,9 @@
 
         activeTarget = target;
 
-        stableDirection = null;
-        candidateDirection = null;
+        stablePosition = null;
+        candidatePosition = null;
+        lastSeen = null;
 
         consecutiveFrames = 0;
         missingFrames = 0;
@@ -292,8 +337,9 @@
             window.VisionApp.stopCamera();
         }
 
-        stableDirection = null;
-        candidateDirection = null;
+        stablePosition = null;
+        candidatePosition = null;
+        lastSeen = null;
 
         consecutiveFrames = 0;
         missingFrames = 0;
@@ -337,6 +383,29 @@
     }
 
 
+    // With two bottles in view, keep following the same one. Before that,
+    // take the one the detector is most sure about.
+
+    function chooseMatch(matches) {
+
+        const distance = object => Math.hypot(
+            object.offsetX - lastSeen.offsetX,
+            object.offsetY - lastSeen.offsetY
+        );
+
+        return matches.reduce((best, object) => {
+
+            const better = lastSeen
+                ? distance(object) < distance(best)
+                : object.confidence > best.confidence;
+
+            return better ? object : best;
+
+        });
+
+    }
+
+
     function processObjects(objects) {
 
         if (!activeTarget) {
@@ -354,7 +423,7 @@
             missingFrames++;
 
             consecutiveFrames = 0;
-            candidateDirection = null;
+            candidatePosition = null;
 
             if (missingFrames >= REQUIRED_FRAMES) {
 
@@ -363,7 +432,7 @@
                 const lostMessage =
                     `Lost sight of the ${name}. Move the camera slowly.`;
 
-                if (stableDirection) {
+                if (stablePosition) {
 
                     lossPending = true;
 
@@ -378,7 +447,8 @@
 
                 }
 
-                stableDirection = null;
+                stablePosition = null;
+                lastSeen = null;
                 lastAnnouncement = "";
 
                 updateDirection(null);
@@ -401,27 +471,38 @@
 
         missingFrames = 0;
 
-        // Choose the highest-confidence matching object.
+        const selectedObject = lastSeen = chooseMatch(matches);
 
-        matches.sort(
-            (a, b) => b.confidence - a.confidence
-        );
+        // Near an edge, stay in the confirmed zone until the object has
+        // clearly left it.
 
-        const selectedObject = matches[0];
+        const position = {
 
-        const direction = selectedObject.direction;
+            direction: window.VisionSpatial.settleZone(
+                selectedObject.offsetX,
+                stablePosition?.direction,
+                selectedObject.direction
+            ),
+
+            vertical: window.VisionSpatial.settleZone(
+                selectedObject.offsetY,
+                stablePosition?.vertical,
+                selectedObject.vertical
+            )
+
+        };
 
 
         // Require several consecutive detections
-        // before accepting a direction.
+        // before accepting a position.
 
-        if (candidateDirection === direction) {
+        if (isSamePosition(candidatePosition, position)) {
 
             consecutiveFrames++;
 
         } else {
 
-            candidateDirection = direction;
+            candidatePosition = position;
             consecutiveFrames = 1;
 
         }
@@ -430,23 +511,18 @@
             return;
         }
 
-        stableDirection = direction;
-
         lossPending = false;
 
-        updateDirection(stableDirection);
+        if (!isSamePosition(stablePosition, position)) {
 
-        const location = direction === "Centre"
+            stablePosition = position;
 
-            ? "in the centre"
+            updateDirection(position);
 
-            : `on the ${direction.toLowerCase()}`;
-
-        const name = activeTarget.name;
+        }
 
         const message =
-            `${name[0].toUpperCase()}${name.slice(1)} ` +
-            `detected ${location} of the camera view.`;
+            `${capitalize(activeTarget.name)}, ${describe(position)}.`;
 
         setText(finderStatus, message);
 
@@ -527,7 +603,13 @@
             return activeTarget?.labels[0] ?? null;
         },
 
-        matches: isMatch
+        matches: isMatch,
+
+        // The confirmed zone, or null. The overlay outlines it.
+
+        getPosition() {
+            return stablePosition;
+        }
 
     };
 

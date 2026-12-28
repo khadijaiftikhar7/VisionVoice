@@ -161,6 +161,16 @@
     }
 
 
+    // A camera that points at the user sees their right hand on the left.
+    // The CSS mirrors the video to match, see #cameraVideo in demo.css.
+
+    function isMirrored() {
+
+        return document.documentElement.dataset.cameraFacing === "user";
+
+    }
+
+
     // ======================================
     // CREATE AR CANVAS
     // ======================================
@@ -267,6 +277,72 @@
     }
 
 
+    // The nine zones, with the confirmed one outlined. Only drawn while
+    // searching.
+
+    function drawGrid(style, picture) {
+
+        const cellWidth = picture.width / 3;
+        const cellHeight = picture.height / 3;
+
+        // A dark edge keeps the thin lines visible on bright video.
+
+        [[style.outline, 3], [style.box, 1]].forEach(([color, line]) => {
+
+            context.strokeStyle = color;
+            context.lineWidth = line;
+
+            context.beginPath();
+
+            [1, 2].forEach(third => {
+
+                const x = picture.x + cellWidth * third;
+                const y = picture.y + cellHeight * third;
+
+                context.moveTo(x, picture.y);
+                context.lineTo(x, picture.y + picture.height);
+
+                context.moveTo(picture.x, y);
+                context.lineTo(picture.x + picture.width, y);
+
+            });
+
+            context.stroke();
+
+        });
+
+        const position = window.VisionFinder.getPosition();
+
+        if (!position) {
+            return;
+        }
+
+        const column =
+            ["Left", "Centre", "Right"].indexOf(position.direction);
+
+        const row =
+            ["Upper", "Middle", "Lower"].indexOf(position.vertical);
+
+        const inset = 4;
+
+        const cell = [
+            picture.x + cellWidth * column + inset,
+            picture.y + cellHeight * row + inset,
+            cellWidth - inset * 2,
+            cellHeight - inset * 2
+        ];
+
+        [[style.outline, 8], [style.target, 4]].forEach(([color, line]) => {
+
+            context.strokeStyle = color;
+            context.lineWidth = line;
+            context.strokeRect(...cell);
+
+        });
+
+    }
+
+
     function drawDetections(objects, video) {
 
         createOverlay();
@@ -293,6 +369,17 @@
             searching && window.VisionFinder.matches(object);
 
         context.clearRect(0, 0, width, height);
+
+        if (searching) {
+
+            drawGrid(style, {
+                x: offsetX,
+                y: offsetY,
+                width: video.videoWidth * scale,
+                height: video.videoHeight * scale
+            });
+
+        }
 
         // Targets are drawn last so nothing covers them.
 
@@ -398,6 +485,17 @@
         attributeFilter: ["data-theme", "data-text-size"]
     });
 
+    // The boxes on screen are now on the wrong side. The next detection
+    // draws them again.
+
+    document.addEventListener("visionvoice:camera-facing", () => {
+
+        latestObjects = [];
+
+        redraw();
+
+    });
+
 
     // ======================================
     // UPDATE DETECTED OBJECT LIST
@@ -411,7 +509,7 @@
             arEnabled,
             objects.map(object => [
                 object.label,
-                object.direction,
+                object.position,
                 object.confidence
             ])
         ]);
@@ -463,7 +561,7 @@
             const direction = document.createElement("span");
 
             direction.className = "object-direction";
-            direction.textContent = object.direction;
+            direction.textContent = object.position;
 
             const confidence = document.createElement("span");
 
@@ -671,12 +769,15 @@
                 window.VisionSpatial.processDetections(
                     predictions,
                     video.videoWidth,
-                    video.videoHeight
+                    video.videoHeight,
+                    { mirrored: isMirrored() }
                 );
 
-            drawDetections(latestObjects, video);
-
             updateObjectList(latestObjects);
+
+            // The finder goes first, so the zone it confirms is drawn
+            // with the detection that confirmed it.
+
             document.dispatchEvent(
                 new CustomEvent("visionvoice:detections", {
                     detail: {
@@ -684,6 +785,8 @@
                     }
                 })
             );
+
+            redraw();
 
         } catch (error) {
 
@@ -806,6 +909,8 @@
         start: startAR,
 
         stop: stopAR,
+
+        redraw,
 
         ensure: ensureAR
 

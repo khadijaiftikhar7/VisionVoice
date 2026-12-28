@@ -123,6 +123,18 @@ async function initializeCamera() {
             })
         );
 
+        // accessibility.js works out which way the camera points before
+        // the first picture appears.
+
+        document.dispatchEvent(
+            new CustomEvent("visionvoice:camera-started", {
+                detail: {
+                    facingMode: cameraStream.getVideoTracks()[0]
+                        .getSettings().facingMode
+                }
+            })
+        );
+
         const video = document.createElement("video");
 
         video.id = "cameraVideo";
@@ -361,6 +373,9 @@ function captureScene() {
 
     const context = canvas.getContext("2d");
 
+    // Never mirrored, even when the video on screen is, so that writing
+    // in the picture stays readable.
+
     context.drawImage(video, 0, 0);
 
     return canvas.toDataURL("image/jpeg", 0.85);
@@ -498,7 +513,8 @@ async function describeScene() {
 
             body: JSON.stringify({
                 image: image,
-                mode: mode
+                mode: mode,
+                facing: document.documentElement.dataset.cameraFacing
             })
 
         }).catch(error => {

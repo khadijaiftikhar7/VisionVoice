@@ -81,7 +81,7 @@
 
         {
             intent: "direction",
-            pattern: /^(?:what is|whats|what can you see) (?:on|to|in) (?:my |the )?(left|right|centre|center)$/
+            pattern: /^(?:what is|whats|what can you see) (?:on|to|in|at) (?:my |the )?(left|right|centre|center|middle|top|bottom)$/
         },
 
         {
@@ -415,22 +415,33 @@
                     break;
                 }
 
-                const direction =
-                    parsed.argument === "center"
-                        ? "centre"
-                        : parsed.argument;
+                // "Middle" on its own means between left and right.
+
+                const area = {
+                    center: "centre",
+                    middle: "centre"
+                }[parsed.argument] || parsed.argument;
+
+                const zone = {
+                    left: "Left",
+                    centre: "Centre",
+                    right: "Right",
+                    top: "Upper",
+                    bottom: "Lower"
+                }[area];
 
                 const matches = objects.filter(
 
                     object =>
-                        object.direction.toLowerCase() === direction
+                        object.direction === zone ||
+                        object.vertical === zone
 
                 );
 
                 if (!matches.length) {
 
                     speak(
-                        `No recognizable objects detected in the ${direction} region.`
+                        `No recognizable objects detected in the ${area} region.`
                     );
 
                 } else {

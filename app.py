@@ -77,6 +77,17 @@ def describe_scene():
             mode, detail_instructions["normal"]
         )
 
+        # The image is never mirrored, so its left is the user's right when
+        # the camera points at them.
+        facing_instructions = {
+            "user": "The camera points at the user, so anything on the left of the image is on the user's right. Give directions from the user's point of view.",
+            "environment": "The camera points away from the user. Give directions from the user's point of view."
+        }
+
+        facing_instruction = facing_instructions.get(
+            str(data.get("facing")), ""
+        )
+
         prompt = f"""
         You are VisionVoice, an accessibility assistant for visually
         impaired users.
@@ -84,6 +95,8 @@ def describe_scene():
         Analyze the provided image and describe the visible surroundings.
 
         {instruction}
+
+        {facing_instruction}
 
         Prioritize:
         - Important objects and furniture.

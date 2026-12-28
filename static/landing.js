@@ -537,6 +537,12 @@
         const boxHeight = radius * 1.42;
         const boxWidth = boxHeight * 0.48;
 
+        // The bottle only moves sideways, but it is drawn above the middle
+        // of the canvas. The frame is measured around the bottle, so its
+        // height does not change the answer.
+
+        const frameHeight = centreY * 2;
+
         const detection = {
             class: "bottle",
             score: 0.9,
@@ -552,7 +558,7 @@
             window.VisionSpatial.processDetections(
                 [detection],
                 zone.width,
-                height
+                frameHeight
             )
         );
 

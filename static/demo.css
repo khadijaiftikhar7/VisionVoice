@@ -357,6 +357,14 @@ h2 {
     object-fit: contain;
 }
 
+/* Show the picture from the user's side when the camera points at them.
+   spatial.js swaps left and right to match. The overlay is not flipped,
+   so its labels stay readable. */
+
+html[data-camera-facing="user"] #cameraVideo {
+    transform: scaleX(-1);
+}
+
 #arOverlay {
     position: absolute;
     z-index: 5;
@@ -378,7 +386,7 @@ h2 {
     place-items: center;
     height: 3.2rem;
     overflow: hidden;
-    font-size: min(1rem, 7cqi);
+    font-size: max(16px, min(1rem, 7cqi));
 }
 
 .direction-guide span + span {
@@ -393,6 +401,15 @@ h2 {
     font-weight: 800;
     font-size: min(2.7rem, 12cqi);
     line-height: 1;
+}
+
+/* Longer positions, such as "Centre, near the bottom", take two lines. */
+
+.direction-guide span.active.phrase {
+    padding: 0 2px;
+    font-size: max(16px, min(1.35rem, 6cqi));
+    text-align: center;
+    text-wrap: balance;
 }
 
 
@@ -468,7 +485,7 @@ h2 {
 
 .detected-object {
     display: grid;
-    grid-template-columns: minmax(0, 14rem) 5rem 3.5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 3.5rem;
     gap: var(--space-2);
     padding: var(--space-2) 0;
     border-bottom: 1px solid var(--rule);
@@ -479,7 +496,8 @@ h2 {
     overflow-wrap: anywhere;
 }
 
-.object-name::first-letter {
+.object-name::first-letter,
+.object-direction::first-letter {
     text-transform: uppercase;
 }
 
