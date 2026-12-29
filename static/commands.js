@@ -258,6 +258,13 @@
             pattern: /^forget (?:what you(?: have)? (?:saw|seen)|(?:the |your |all )?sightings|everything)$/
         },
 
+        // Stops the aiming help and takes the picture.
+
+        {
+            intent: "take_now",
+            pattern: /^(?:(?:take|read) it now|now|take (?:the )?(?:picture|photo)(?: now)?|ابھی(?: لو| پڑھو)?)$/
+        },
+
         // Pakistani money: money.js.
 
         {
@@ -803,6 +810,13 @@
             }
 
 
+            case "take_now":
+
+                window.VisionAim.takeNow();
+
+                break;
+
+
             case "urdu":
 
                 window.VisionLanguage.set("ur");
@@ -934,14 +948,16 @@
 
             case "read":
 
-                await window.VisionReader.read();
+                // Not awaited, so that "take it now" can be heard.
+
+                window.VisionReader.read();
 
                 break;
 
 
             case "read_dates":
 
-                await window.VisionReader.read("dates");
+                window.VisionReader.read("dates");
 
                 break;
 

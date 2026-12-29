@@ -227,3 +227,9 @@ check("رکو۔", "stop");
 check("میرا فون ڈھونڈو", "find", "فون");
 check("دوبارہ دیکھو", "look_again");
 check("اگلا", "read_next");
+
+
+// Aiming help
+
+check("Take it now", "take_now");
+check("Take the picture", "take_now");

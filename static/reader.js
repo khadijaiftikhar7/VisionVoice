@@ -584,8 +584,15 @@
 
             await finishInstruction(signal);
 
+            // Says how to move until all the writing is in view.
+
+            if (await window.VisionAim.guide(signal) !== "off") {
+                window.VisionAssist.sound("heard");
+                speak("Got it. Reading.");
+            }
+
             await window.VisionCoach.waitForGoodPicture({
-                task: "read", signal, timeout: 3000
+                task: "read", signal, timeout: 2000
             });
 
             signal.throwIfAborted();

@@ -20,7 +20,11 @@
     const SOUNDS = {
         listening: { tones: [660, 990], buzz: 40 },
         heard: { tones: [880], buzz: 20 },
-        working: { tones: [440], buzz: 0, volume: 0.05 }
+        working: { tones: [440], buzz: 0, volume: 0.05 },
+
+        // While aiming: high when the writing is in view, low when not.
+        near: { tones: [1200], buzz: 0, volume: 0.08 },
+        away: { tones: [300], buzz: 0, volume: 0.06 }
     };
 
     let audio = null;
