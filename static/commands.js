@@ -207,6 +207,38 @@
             pattern: /^forget (?:what you(?: have)? (?:saw|seen)|(?:the |your |all )?sightings|everything)$/
         },
 
+        // My things: mine.js.
+
+        {
+            intent: "remember",
+            pattern: /^(?:remember|learn|save)(?: (?:this|that|it|a new thing|my thing))?(?: (?:as|is) (?:(?:my|the|a|an) )?(.+))?$/
+        },
+
+        {
+            intent: "remember",
+            pattern: /^(?:remember|learn|save|this is) my (.+)$/
+        },
+
+        {
+            intent: "forget_thing",
+            pattern: /^forget (?:about )?my (.+)$/
+        },
+
+        {
+            intent: "which_thing",
+            pattern: /^(?:which|what)(?: one)? of my things (?:is (?:this|that|it)|am i holding)$/
+        },
+
+        {
+            intent: "check_thing",
+            pattern: /^is (?:this|that|it) my (.+)$/
+        },
+
+        {
+            intent: "my_things",
+            pattern: /^(?:(?:(?:what are|list|tell me) )?my things|what have you learned|what do you remember)$/
+        },
+
         {
             intent: "findable",
             pattern: /^what (?:can|(?:objects|things) can) (?:you|i) (?:find|look for|search for)$/
@@ -686,6 +718,41 @@
             }
 
 
+            case "remember":
+
+                window.VisionMine.remember(parsed.argument);
+
+                break;
+
+
+            case "forget_thing":
+
+                window.VisionMine.forget(parsed.argument);
+
+                break;
+
+
+            case "which_thing":
+
+                window.VisionMine.identify();
+
+                break;
+
+
+            case "check_thing":
+
+                window.VisionMine.identify(parsed.argument);
+
+                break;
+
+
+            case "my_things":
+
+                window.VisionMine.tellThings();
+
+                break;
+
+
             case "ask":
 
                 // Not awaited, so that "stop" can be heard meanwhile.
@@ -773,7 +840,9 @@
 
             case "look_again":
 
-                await window.VisionLocate.lookAgain();
+                if (!window.VisionMine?.lookAgain()) {
+                    await window.VisionLocate.lookAgain();
+                }
 
                 break;
 

@@ -130,6 +130,10 @@
                 <span>Ask a question</span><kbd aria-hidden="true">A</kbd>
             </button>
 
+            <button class="btn" id="rememberBtn" type="button" aria-keyshortcuts="T">
+                <span>Remember this</span><kbd aria-hidden="true">T</kbd>
+            </button>
+
             <button class="btn" id="findAskBtn" type="button" aria-keyshortcuts="F">
                 <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
                 <span>Find something</span><kbd aria-hidden="true">F</kbd>
@@ -294,6 +298,27 @@
                 <button class="btn" id="cancelFindBtn" type="button" hidden>
                     Cancel search
                 </button>
+
+            </section>
+
+
+            <!-- MY THINGS: mine.js. -->
+            <section class="my-things" aria-labelledby="thingsTitle">
+
+                <h2 id="thingsTitle">My things</h2>
+
+                <form class="ask-form" id="thingForm">
+                    <label for="thingName">Name of the thing you are holding</label>
+                    <input type="text" id="thingName" maxlength="40" autocomplete="off">
+                    <button class="btn" type="submit">Remember it</button>
+                </form>
+
+                <ul id="thingList"></ul>
+
+                <p class="note">
+                    Small pictures are kept in this browser, and sent to Google
+                    Gemini when you teach, find or check a thing.
+                </p>
 
             </section>
 
@@ -478,6 +503,18 @@
                     <li>Help me grab my bottle</li>
                     <li>Guide my hand</li>
                     <li>Stop guiding</li>
+                </ul>
+            </div>
+
+            <div>
+                <h3>My things</h3>
+                <ul>
+                    <li>Remember this as my wallet</li>
+                    <li>Find my wallet</li>
+                    <li>Is this my wallet?</li>
+                    <li>Which of my things is this?</li>
+                    <li>What are my things?</li>
+                    <li>Forget my wallet</li>
                 </ul>
             </div>
 
@@ -853,6 +890,8 @@
 <script defer src="{{ url_for('static', filename='shot.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='ask.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='mine.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='assist.js') }}"></script>
 

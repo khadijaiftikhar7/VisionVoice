@@ -188,3 +188,16 @@ check("Ask what is the total", "ask", "what is the total");
 check("Ask about this", "ask");
 check("Question", "ask");
 check("New picture", "new_picture");
+
+
+// My things
+
+check("Remember this as my wallet", "remember", "wallet");
+check("Remember this", "remember");
+check("This is my medicine bottle", "remember", "medicine bottle");
+check("Is this my wallet?", "check_thing", "wallet");
+check("Which of my things is this?", "which_thing");
+check("Forget my wallet", "forget_thing", "wallet");
+check("Forget everything", "forget");
+check("What are my things?", "my_things");
+check("Find my wallet", "find", "wallet");

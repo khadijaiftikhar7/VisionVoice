@@ -252,6 +252,26 @@ class ServerTest(unittest.TestCase):
         response = self.post("/ask", {"image": PICTURE, "question": "  "})
         self.assertEqual(response.status_code, 400)
 
+    def test_learn_reads_back_what_it_saw(self):
+        response = self.post(
+            "/learn",
+            {"name": "wallet", "image": PICTURE, "more": [PICTURE, PICTURE]},
+            {"seen": True, "description": "A brown wallet."}
+        )
+        self.assertEqual(
+            response.json, {"seen": True, "description": "A brown wallet"}
+        )
+        self.assertEqual(len(self.gemini.calls[0]["contents"]), 4)
+
+    def test_which_thing_trusts_only_a_listed_number(self):
+        data = {
+            "image": PICTURE,
+            "things": [{"name": "wallet", "photo": PICTURE}]
+        }
+        for number, name in ((1, "wallet"), (0, None), (7, None)):
+            response = self.post("/which", data, {"number": number})
+            self.assertEqual(response.json, {"name": name})
+
 
 if __name__ == "__main__":
     unittest.main()

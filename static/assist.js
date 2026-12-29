@@ -181,7 +181,8 @@
         k: "colourBtn",
         d: "describeBtn",
         f: "findAskBtn",
-        a: "askBtn"
+        a: "askBtn",
+        t: "rememberBtn"
     };
 
     document.addEventListener("keydown", event => {

@@ -328,6 +328,24 @@
 
     async function startSearch(objectName) {
 
+        // The user's own thing comes before any object of the same kind.
+
+        if (window.VisionMine?.has(objectName)) {
+
+            if (activeTarget || pendingSearch) {
+                stopSearch(false);
+            }
+
+            window.VisionLocate.dismiss();
+
+            window.VisionMine.find(objectName);
+
+            return;
+
+        }
+
+        window.VisionMine?.forgetSearch();
+
         const target = window.VisionObjects.resolve(objectName);
 
         if (!target) {
