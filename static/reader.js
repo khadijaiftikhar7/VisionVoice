@@ -600,7 +600,12 @@
 
                 signal,
 
-                body: JSON.stringify({ image })
+                // Urdu is copied only if it can then be spoken.
+
+                body: JSON.stringify({
+                    image,
+                    language: window.VisionLanguage?.canSpeak() ? "ur" : "en"
+                })
 
             }).catch(error => {
 
@@ -620,6 +625,10 @@
                 facing: document.documentElement.dataset.cameraFacing,
                 only
             });
+
+            // In Urdu mode, what was copied stays as it is written.
+
+            window.VisionLanguage?.keep(current.parts.map(speakable));
 
             showResult(
                 result.summary || "Text",

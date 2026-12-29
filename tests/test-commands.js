@@ -213,3 +213,17 @@ check("Add", "money_add");
 check("What is the total?", "money_total");
 check("Remove last", "money_remove");
 check("Clear total", "money_clear");
+
+
+// Urdu
+
+check("Speak Urdu", "urdu");
+check("اردو", "urdu");
+check("انگلش", "english");
+check("پڑھو", "read");
+check("موازنہ کرو", "match");
+check("پیسے", "money");
+check("رکو۔", "stop");
+check("میرا فون ڈھونڈو", "find", "فون");
+check("دوبارہ دیکھو", "look_again");
+check("اگلا", "read_next");

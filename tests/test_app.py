@@ -295,6 +295,24 @@ class ServerTest(unittest.TestCase):
             set(server.MODELS[:2])
         )
 
+    def test_translate(self):
+        response = self.post(
+            "/translate", {"texts": ["Hold still."]},
+            {"translations": ["ہلیں نہیں۔"]}
+        )
+        self.assertEqual(response.json["translations"], ["ہلیں نہیں۔"])
+        response = self.post("/translate", {"texts": []})
+        self.assertEqual(response.status_code, 400)
+
+    def test_urdu_text_is_kept_only_for_urdu_readers(self):
+        answer = {"text": "Milk دودھ", "summary": "A carton"}
+        english = server.check_text(answer)
+        self.assertEqual(english["text"], "Milk")
+        self.assertTrue(english["otherLanguage"])
+        urdu = server.check_text(answer, urdu=True)
+        self.assertEqual(urdu["text"], "Milk دودھ")
+        self.assertFalse(urdu["otherLanguage"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -57,11 +57,28 @@
     }
 
 
+    const URDU_LETTERS = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+
+    // Urdu voices, installed ones first. Few computers have one installed,
+    // so online voices are allowed here.
+
+    function rankUrdu(voices) {
+
+        return voices
+            .filter(voice => /^ur([-_]|$)/i.test(voice.lang))
+            .sort((a, b) => b.localService - a.localService);
+
+    }
+
+
     // The voices to try, in order. null lets the browser choose.
 
-    function voicesToTry() {
+    function voicesToTry(urdu) {
 
-        const voices = [...rankVoices(synth.getVoices()), null];
+        const all = synth.getVoices();
+
+        const voices = [...(urdu ? rankUrdu(all) : rankVoices(all)), null];
 
         const working = voices.filter(
             voice => !silentVoices.has(voice?.voiceURI)
@@ -105,10 +122,13 @@
 
         clearTimeout(startTimer);
 
+        // Each piece is spoken in the voice for the letters it is in.
+        const urdu = URDU_LETTERS.test(text);
+
         whenListReady(() => {
 
             if (thisTurn === turn) {
-                tryVoices(voicesToTry());
+                tryVoices(voicesToTry(urdu));
             }
 
         });
@@ -118,7 +138,7 @@
 
             const utterance = current = new SpeechSynthesisUtterance(text);
 
-            utterance.lang = voice?.lang || LANGUAGE;
+            utterance.lang = voice?.lang || (urdu ? "ur-PK" : LANGUAGE);
 
             utterance.rate = 1.05;
 
@@ -254,7 +274,13 @@
 
         cancel,
 
-        rankVoices
+        rankVoices,
+
+        hasVoice(language) {
+            return !!synth?.getVoices().some(
+                voice => voice.lang.toLowerCase().startsWith(language)
+            );
+        }
 
     };
 

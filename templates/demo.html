@@ -23,6 +23,10 @@
         </a>
     </h1>
 
+    <button class="btn" id="languageBtn" type="button">
+        <span lang="ur">اردو</span> / English
+    </button>
+
     <button class="btn" id="topSettingsBtn" type="button">
         <svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg>
         Settings
@@ -150,7 +154,7 @@
 
         </div>
 
-        <p id="matchStatus"></p>
+        <p id="matchStatus" dir="auto"></p>
 
         <form class="ask-form" id="askForm">
             <label for="askText">Or type a question about what the camera sees</label>
@@ -158,7 +162,7 @@
             <button class="btn" type="submit">Ask</button>
         </form>
 
-        <p id="askAnswer"></p>
+        <p id="askAnswer" dir="auto"></p>
 
         <p class="note" id="describeNote">
             Read text, Compare, Describe and Ask send a camera picture to
@@ -372,7 +376,7 @@
 
             <p id="readSummary"></p>
 
-            <div id="readText"></div>
+            <div id="readText" dir="auto"></div>
 
             <div class="audio-controls" role="group" aria-label="Text playback">
                 <button class="btn" id="readNextBtn" type="button" disabled>Read next part</button>
@@ -408,7 +412,7 @@
 
             </div>
 
-            <p id="description">
+            <p id="description" dir="auto">
                 Start your camera, then press Describe. The description appears
                 here and is read aloud.
             </p>
@@ -528,6 +532,21 @@
                     <li>Help me grab my bottle</li>
                     <li>Guide my hand</li>
                     <li>Stop guiding</li>
+                </ul>
+            </div>
+
+            <div>
+                <h3>اردو</h3>
+                <ul lang="ur" dir="rtl">
+                    <li>پڑھو</li>
+                    <li>موازنہ</li>
+                    <li>رنگ</li>
+                    <li>منظر</li>
+                    <li>پیسے</li>
+                    <li>سوال</li>
+                    <li>بوتل ڈھونڈو</li>
+                    <li>رکو</li>
+                    <li>انگلش</li>
                 </ul>
             </div>
 
@@ -683,6 +702,28 @@
             <input type="radio" name="textSize" value="extra-large">
             Extra large
         </label>
+
+    </fieldset>
+
+
+    <fieldset class="settings-group">
+
+        <legend>Language</legend>
+
+        <label class="setting-option">
+            <input type="radio" name="language" value="en" checked>
+            English
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="language" value="ur">
+            <span lang="ur">اردو</span> (Urdu)
+        </label>
+
+        <p class="note">
+            In Urdu, commands are heard in Urdu. Speaking Urdu needs an Urdu
+            voice: Microsoft Edge and Android phones have one.
+        </p>
 
     </fieldset>
 
@@ -923,6 +964,8 @@
 <script defer src="{{ url_for('static', filename='speech.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='voice.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='language.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='shot.js') }}"></script>
 

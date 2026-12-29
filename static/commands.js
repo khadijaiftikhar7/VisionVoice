@@ -16,7 +16,8 @@
         return text
             .toLowerCase()
             .replace(/[’']/g, "")
-            .replace(/[^a-z0-9\s]/g, " ")
+            // Letters of any alphabet are kept, for Urdu.
+            .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
             .replace(/\s+/g, " ")
             .trim();
 
@@ -28,6 +29,56 @@
     // ======================================
 
     const rules = [
+
+        {
+            intent: "urdu",
+            pattern: /^(?:urdu|(?:speak|talk)(?: in)? urdu|urdu mode|switch to urdu|اردو|اردو (?:میں )?(?:بولو|بولیں))$/
+        },
+
+        {
+            intent: "english",
+            pattern: /^(?:english|(?:speak|talk)(?: in)? english|english mode|switch to english|انگلش|انگریزی|(?:انگلش|انگریزی) (?:میں )?(?:بولو|بولیں))$/
+        },
+
+        // The same commands in Urdu.
+
+        { intent: "stop", pattern: /^(?:رکو|رک جاؤ|بس|خاموش)$/ },
+
+        { intent: "look_again", pattern: /^دوبارہ (?:دیکھو|دیکھیں)$/ },
+
+        { intent: "read_next", pattern: /^(?:اگلا|آگے پڑھو)$/ },
+
+        { intent: "read_again", pattern: /^دوبارہ پڑھو$/ },
+
+        { intent: "sleep", pattern: /^سو جاؤ$/ },
+
+        { intent: "help", pattern: /^مدد(?: کرو| کریں)?$/ },
+
+        { intent: "read", pattern: /^(?:یہ |اسے )?(?:پڑھو|پڑھیں|پڑھ دو)$/ },
+
+        { intent: "match", pattern: /^(?:موازنہ(?: کرو| کریں)?|(?:میرے )?ہاتھ میں کیا ہے)$/ },
+
+        { intent: "colour", pattern: /^(?:رنگ(?: بتاؤ| بتائیں)?|(?:یہ )?کون سا رنگ ہے)$/ },
+
+        { intent: "describe", pattern: /^(?:منظر(?: بتاؤ| بتائیں)?|(?:میرے )?سامنے کیا ہے)$/ },
+
+        { intent: "money", pattern: /^(?:پیسے|نوٹ|(?:یہ )?کتنے (?:کا نوٹ|پیسے) (?:ہے|ہیں))$/ },
+
+        { intent: "money_add", pattern: /^(?:جمع|جمع کرو|شامل کرو)$/ },
+
+        { intent: "money_total", pattern: /^(?:ٹوٹل|کل رقم|کل کتنے (?:ہوئے|ہیں))$/ },
+
+        { intent: "yes", pattern: /^(?:ہاں|جی ہاں|جی)$/ },
+
+        { intent: "no", pattern: /^(?:نہیں|جی نہیں)$/ },
+
+        { intent: "ask", pattern: /^سوال(?: (.+))?$/ },
+
+        { intent: "find_ask", pattern: /^(?:ڈھونڈو|تلاش کرو)$/ },
+
+        { intent: "find", pattern: /^(?:(?:میرا|میری|میرے) )?(.+?) (?:ڈھونڈو|ڈھونڈیں|تلاش کرو|کہاں ہے|کہاں ہیں)$/ },
+
+        { intent: "remember", pattern: /^(?:(?:اسے|یہ) )?یاد رکھو(?: (.+))?$/ },
 
         // Questions of the user's own, answered by ask.js.
 
@@ -742,12 +793,28 @@
                 }
 
                 await window.VisionFinder.start(
-                    parsed.argument
+                    window.VisionLanguage && !window.VisionMine?.has(parsed.argument)
+                        ? window.VisionLanguage.englishName(parsed.argument)
+                        : parsed.argument
                 );
 
                 break;
 
             }
+
+
+            case "urdu":
+
+                window.VisionLanguage.set("ur");
+
+                break;
+
+
+            case "english":
+
+                window.VisionLanguage.set("en");
+
+                break;
 
 
             case "money":
@@ -1249,7 +1316,9 @@
                     "Say read, to hear text. Compare, to know which item " +
                     "is which. Colour. Describe. Or find, and a name, " +
                     "such as find my bottle. Ask, then any question about " +
-                    "what is in front of you. Press Space to talk, and " +
+                    "what is in front of you. Money, for rupee notes. " +
+                    "Remember this, to teach me your own things. " +
+                    "Press Space to talk, and " +
                     "Escape to stop me."
                 );
 

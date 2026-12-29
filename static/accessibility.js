@@ -356,6 +356,8 @@
 
     addChoice("askGemini", "visionvoice-ask-gemini", ["ask", "always", "never"]);
 
+    addChoice("language", "visionvoice-language", ["en", "ur"]);
+
 
     // BEACON VOLUME
 

@@ -37,6 +37,12 @@
 
         const words = window.VisionCommands.normalize(text);
 
+        // Urdu puts the question word in the middle of the sentence.
+
+        if (/(?:کیا|کتن|کون|کہاں|کیوں|کب)/.test(words)) {
+            return words.includes(" ");
+        }
+
         // "What a lovely day" is a remark to someone else, not a question.
 
         return QUESTION.test(words) && words.includes(" ") &&

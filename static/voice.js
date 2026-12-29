@@ -172,7 +172,7 @@ let isSpeaking = false;
     // ======================================
 
     const wakePattern =
-        /^(?:hey|hi|hello|ok|okay)\s+(?:vision\s*voice|vision\s*boys|vision\s*wise)\b/i;
+        /^(?:(?:hey|hi|hello|ok|okay)\s+(?:vision\s*voice|vision\s*boys|vision\s*wise)\b|جاگو|ہیلو وژن وائس)/i;
 
 
     // ======================================
@@ -338,6 +338,9 @@ let isSpeaking = false;
 
             starting = true;
 
+            recognition.lang =
+                window.VisionLanguage?.isUrdu() ? "ur-PK" : "en-IN";
+
             recognition.start();
 
         } catch (error) {
@@ -410,7 +413,9 @@ let isSpeaking = false;
     function splitMessage(message) {
 
         const sentences =
-            message.match(/[^.!?\n]+(?:[.!?]+(?!\s|$)[^.!?\n]+)*[.!?]*/g) ||
+            message.match(
+                /[^.!?۔؟\n]+(?:[.!?۔؟]+(?!\s|$)[^.!?۔؟\n]+)*[.!?۔؟]*/g
+            ) ||
             [message];
 
         const parts = [];
@@ -537,6 +542,32 @@ let isSpeaking = false;
         window.VisionSpeech.cancel();
 
         updateUI();
+
+        // In Urdu mode the words are translated first. A newer message, or
+        // Stop, changes speechVersion and this one is dropped.
+
+        if (window.VisionLanguage?.needs(message)) {
+
+            const version = speechVersion;
+
+            window.VisionLanguage.translate(message).then(urdu => {
+
+                if (version === speechVersion) {
+                    deliver(urdu);
+                }
+
+            });
+
+            return;
+
+        }
+
+        deliver(message);
+
+    }
+
+
+    function deliver(message) {
 
         if (usesScreenReader()) {
 
@@ -1320,6 +1351,17 @@ let isSpeaking = false;
             stopSpeaking();
 
         }
+
+    });
+
+
+    // The recogniser takes its language when it starts.
+
+    document.addEventListener("visionvoice:language", () => {
+
+        suspendRecognition();
+
+        scheduleRestart();
 
     });
 
