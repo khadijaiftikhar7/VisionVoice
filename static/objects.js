@@ -243,6 +243,8 @@
 
         displayName,
 
+        withArticle,
+
         resolve,
 
         describeUnsupported,

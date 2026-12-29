@@ -122,6 +122,10 @@
 
             </div>
 
+            <!-- Written by coach.js, which also says it. Not a live region, or
+                 a screen reader would read it twice. -->
+            <p id="cameraTip"></p>
+
             <div class="camera-controls">
 
                 <button class="btn" id="startCameraBtn" type="button">
@@ -154,6 +158,10 @@
             {% if config.DEBUG %}
             <p class="note" id="detectionTiming">
                 Development only. Enable AR to measure detection speed.
+            </p>
+
+            <p class="note" id="coachReadings">
+                Development only. Start the camera to see picture readings.
             </p>
             {% endif %}
 
@@ -284,6 +292,9 @@
                 <ul>
                     <li>Start camera</li>
                     <li>Stop camera</li>
+                    <li>Check my camera</li>
+                    <li>Is the picture okay?</li>
+                    <li>Am I in the frame?</li>
                     <li>Enable AR</li>
                     <li>Disable AR</li>
                 </ul>
@@ -523,6 +534,28 @@
     </fieldset>
 
 
+    <fieldset class="settings-group">
+
+        <legend>Camera tips</legend>
+
+        <label class="setting-option">
+            <input type="radio" name="cameraTips" value="on" checked>
+            On
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="cameraTips" value="off">
+            Off
+        </label>
+
+        <p class="note">
+            Tips tell you when the picture is too dark, blurred or cut off.
+            With tips off, you can still say "Check my camera".
+        </p>
+
+    </fieldset>
+
+
     <p class="note" role="status" id="settingsMessage">
         Your preferences are saved automatically.
     </p>
@@ -550,6 +583,8 @@
         data-models="{{ url_for('static', filename='models/') }}"></script>
 
 <script defer src="{{ url_for('static', filename='finder.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='coach.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='commands.js') }}"></script>
 

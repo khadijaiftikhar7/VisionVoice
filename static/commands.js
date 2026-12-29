@@ -70,6 +70,16 @@
         },
 
         {
+            intent: "check_picture",
+            pattern: /^(?:check (?:my |the )?(?:camera|picture)|is (?:my |the )?picture (?:ok|okay|good|clear))$/
+        },
+
+        {
+            intent: "check_person",
+            pattern: /^am i in (?:the )?(?:frame|picture|view)$/
+        },
+
+        {
             intent: "describe",
             pattern: /^(describe( my| the)? surroundings|describe( the| this)? scene|describe what you see|what is in front of me|whats in front of me|tell me what you see|describe my environment)$/
         },
@@ -378,10 +388,14 @@
 
             case "camera_on": {
 
+                const wasActive = app.isCameraActive();
+
                 const success = await app.startCamera();
 
-                if (success) {
+                if (success && wasActive) {
                     speak("Camera is active.");
+                } else if (success) {
+                    await window.VisionCoach.report();
                 }
 
                 break;
@@ -394,6 +408,20 @@
                 app.stopCamera();
 
                 speak("Camera stopped.");
+
+                break;
+
+
+            case "check_picture":
+
+                await window.VisionCoach.check("picture");
+
+                break;
+
+
+            case "check_person":
+
+                await window.VisionCoach.check("person");
 
                 break;
 
@@ -653,7 +681,7 @@
             case "help":
 
                 speak(
-                    "You can ask me to start or stop the camera, " +
+                    "You can ask me to start, stop or check the camera, " +
                     "enable or disable object detection, " +
                     "find an object such as a bottle or phone, " +
                     "tell you what I can find, " +

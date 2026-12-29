@@ -103,8 +103,7 @@
 
     function speechBusy() {
 
-        return window.speechSynthesis?.speaking ||
-            (typeof isSpeaking !== "undefined" && isSpeaking);
+        return window.VisionVoice.isBusy();
 
     }
 

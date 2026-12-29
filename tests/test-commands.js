@@ -68,3 +68,13 @@ check("Bacon off", "beacon_off");
 check("Beacon louder", "beacon_louder");
 check("Make the beacon louder", "beacon_louder");
 check("Beacon quieter", "beacon_quieter");
+
+
+// Camera coach
+
+check("Check my camera", "check_picture");
+check("Check the camera", "check_picture");
+check("Is the picture okay?", "check_picture");
+check("Is the picture OK?", "check_picture");
+check("Am I in the frame?", "check_person");
+check("Am I in frame?", "check_person");

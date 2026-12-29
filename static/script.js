@@ -291,7 +291,7 @@ startCameraBtn.addEventListener("click", async () => {
         const success = await startCamera();
 
         if (success) {
-            speak("Camera started.");
+            await window.VisionCoach.report();
         }
 
     }
@@ -492,6 +492,11 @@ async function describeScene() {
             }
 
         }
+
+        await window.VisionCoach.waitForGoodPicture({
+            task: "describe",
+            signal: controller.signal
+        });
 
         controller.signal.throwIfAborted();
 

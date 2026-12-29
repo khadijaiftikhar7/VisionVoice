@@ -13,10 +13,11 @@
     --stage-surround: 20.3rem;
 
     --note-height: 0rem;
+    --tip-height: 0rem;
 
     --stage-min: 12rem;
-    --stage-height: clamp(var(--stage-min), 100vh - var(--stage-surround) - var(--note-height), 42rem);
-    --stage-height: clamp(var(--stage-min), 100dvh - var(--stage-surround) - var(--note-height), 42rem);
+    --stage-height: clamp(var(--stage-min), 100vh - var(--stage-surround) - var(--note-height) - var(--tip-height), 42rem);
+    --stage-height: clamp(var(--stage-min), 100dvh - var(--stage-surround) - var(--note-height) - var(--tip-height), 42rem);
 
     --bar-height: 0rem;
 }
@@ -27,6 +28,13 @@
 
 :root:has(.offline-note:not([hidden])) {
     --note-height: 3.6rem;
+}
+
+/* The tip's place is kept while the camera is on, so the picture does not
+   change size as tips come and go. */
+
+:root:has(#cameraVideo) {
+    --tip-height: 2.2rem;
 }
 
 html {
@@ -449,6 +457,21 @@ html[data-camera-facing="user"] #cameraVideo {
 }
 
 
+/* CAMERA TIP */
+
+#cameraTip {
+    min-height: var(--tip-height);
+    padding-top: var(--space-2);
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+#cameraTip:empty {
+    padding-top: 0;
+}
+
+
 /* CAMERA BUTTONS */
 
 .camera-controls {
@@ -861,6 +884,29 @@ dialog::backdrop {
 
     #describeNote {
         order: 2;
+    }
+
+    /* The tip sits right above the fixed buttons, where it is always in
+       view and never moves the picture. */
+
+    :root:has(#cameraVideo) {
+        --tip-height: 0rem;
+    }
+
+    #cameraTip:not(:empty) {
+        position: fixed;
+        right: 0;
+        bottom: var(--bar-height);
+        left: 0;
+        z-index: 25;
+        padding: var(--space-2) var(--page-gutter);
+        background: var(--bg);
+        border-top: 3px solid var(--text);
+        font-size: clamp(16px, 5.4vw, 1rem);
+    }
+
+    html:has(#cameraTip:not(:empty)) {
+        scroll-padding-bottom: calc(var(--bar-height) + 5rem);
     }
 
     /* Once the camera is on, the sound button makes room for it. */

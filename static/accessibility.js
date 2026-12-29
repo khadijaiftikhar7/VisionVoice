@@ -306,6 +306,50 @@
     });
 
 
+    // CAMERA TIPS
+
+    function applyCameraTips(tips, save = true) {
+
+        if (tips !== "off") {
+            tips = "on";
+        }
+
+        root.dataset.cameraTips = tips;
+
+        document.querySelectorAll(
+            'input[name="cameraTips"]'
+        ).forEach(input => {
+
+            input.checked = input.value === tips;
+
+        });
+
+        if (save) {
+            savePreference("visionvoice-camera-tips", tips);
+        }
+
+        document.dispatchEvent(
+            new Event("visionvoice:camera-tips")
+        );
+
+    }
+
+
+    document.querySelectorAll(
+        'input[name="cameraTips"]'
+    ).forEach(input => {
+
+        input.addEventListener("change", () => {
+
+            if (input.checked) {
+                applyCameraTips(input.value);
+            }
+
+        });
+
+    });
+
+
     // BEACON VOLUME
 
     const beaconVolume =
@@ -497,6 +541,8 @@
     applyCameraFacing();
 
     applyGuidance(readPreference("visionvoice-guidance"), false);
+
+    applyCameraTips(readPreference("visionvoice-camera-tips"), false);
 
     const savedVolume = Number(readPreference("visionvoice-beacon-volume"));
 

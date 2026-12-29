@@ -59,6 +59,9 @@
 
     let modelFailed = false;
 
+    // Requests from look() that the next detection will answer.
+    let looks = [];
+
     const sleep = ms =>
         new Promise(resolve => setTimeout(resolve, ms));
 
@@ -710,6 +713,18 @@
 
     async function detectionLoop() {
 
+        // Only requests made before this detection starts, so nobody gets
+        // an answer from an older picture.
+
+        const answering = looks;
+
+        looks = [];
+
+        const answer = result =>
+            answering.forEach(resolve => resolve(result));
+
+        const live = arEnabled;
+
         try {
 
             const video = getCameraVideo();
@@ -738,7 +753,7 @@
                 showIdleStatus(video);
             }
 
-            if (!arEnabled || !model || !video) {
+            if (!model || !video || (!arEnabled && !answering.length)) {
                 return;
             }
 
@@ -753,25 +768,34 @@
                 window.VisionSpatial.confidenceThreshold
             );
 
-            recordTiming(startedAt);
-
-            // Ignore stale results if AR was stopped
-            if (
-                !arEnabled ||
-                activeSession !== session ||
-                getCameraVideo() !== video
-            ) {
+            // Ignore stale results if the camera was stopped
+            if (getCameraVideo() !== video) {
                 return;
             }
 
             // Apply our custom spatial awareness algorithm
-            latestObjects =
+            const objects =
                 window.VisionSpatial.processDetections(
                     predictions,
                     video.videoWidth,
                     video.videoHeight,
                     { mirrored: isMirrored() }
                 );
+
+            answer({
+                objects,
+                width: video.videoWidth,
+                height: video.videoHeight
+            });
+
+            // Nothing is shown unless AR was on the whole time
+            if (!arEnabled || activeSession !== session) {
+                return;
+            }
+
+            recordTiming(startedAt);
+
+            latestObjects = objects;
 
             updateObjectList(latestObjects);
 
@@ -792,6 +816,12 @@
 
             console.error("AR detection error:", error);
 
+            // A failed look is not a failure of AR.
+
+            if (!live && !arEnabled) {
+                return;
+            }
+
             detectionFailed = true;
 
             stopAR();
@@ -799,6 +829,9 @@
             setText(arStatus, "Detection failed. Retry AR.", true);
 
         } finally {
+
+            // Does nothing if they have been answered already.
+            answer(null);
 
             // Schedule the next detection after the current one
             // finishes to avoid overlapping model predictions.
@@ -892,6 +925,17 @@
     }
 
 
+    // Detects once and shows nothing, whether AR is on or off. The normal
+    // loop does the work, so two detections never overlap. Resolves to
+    // { objects, width, height }, or null without a model or a picture.
+
+    function look() {
+
+        return new Promise(resolve => looks.push(resolve));
+
+    }
+
+
     // Allow future modules to access current detections
     window.VisionAR = {
 
@@ -912,7 +956,9 @@
 
         redraw,
 
-        ensure: ensureAR
+        ensure: ensureAR,
+
+        look
 
     };
 

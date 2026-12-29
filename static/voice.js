@@ -1294,6 +1294,22 @@ let isSpeaking = false;
 
             return enabled;
 
+        },
+
+        // True while anything is being said, or is paused.
+
+        isBusy() {
+
+            return isSpeaking || !!window.speechSynthesis?.speaking;
+
+        },
+
+        // True while a spoken command is being carried out.
+
+        isProcessing() {
+
+            return processing;
+
         }
 
     };
