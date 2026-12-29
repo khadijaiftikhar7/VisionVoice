@@ -29,6 +29,33 @@
 
     const rules = [
 
+        // One word is enough for the main actions.
+
+        {
+            intent: "read",
+            pattern: /^(?:read|read text|read it to me|read to me)$/
+        },
+
+        {
+            intent: "match",
+            pattern: /^(?:compare|match|which is which|what am i holding|what are these|what are they|identify(?: (?:this|these|them))?)$/
+        },
+
+        {
+            intent: "colour",
+            pattern: /^(?:colou?r|what colou?r)$/
+        },
+
+        {
+            intent: "describe",
+            pattern: /^describe$/
+        },
+
+        {
+            intent: "find_ask",
+            pattern: /^(?:find|find something|find an object)$/
+        },
+
         {
             intent: "sleep",
             pattern: /^(go to sleep|stop listening|standby|stand by|stop voice control)$/
@@ -647,6 +674,13 @@
             }
 
 
+            case "find_ask":
+
+                window.VisionAssist.askWhatToFind();
+
+                break;
+
+
             case "yes":
 
             case "no":
@@ -1041,18 +1075,10 @@
             case "help":
 
                 speak(
-                    "You can ask me to start, stop or check the camera, " +
-                    "enable or disable object detection, " +
-                    "find an object such as a bottle, phone or keys, " +
-                    "tell you what I can find, " +
-                    "tell you where I last saw something, what is near it or how far it is, " +
-                    "cancel a search, turn the beacon on or off, describe your surroundings, " +
-                    "read a label or a letter, tell you an expiry date, " +
-                    "guide your hand to an object, " +
-                    "tell you if two things match or what colour something is, " +
-                    "list visible objects, change description detail, " +
-                    "repeat a description, change accessibility settings, " +
-                    "or go to sleep."
+                    "Say read, to hear text. Compare, to know which item " +
+                    "is which. Colour. Describe. Or find, and a name, " +
+                    "such as find my bottle. Press Space to talk, and " +
+                    "Escape to stop me."
                 );
 
                 break;

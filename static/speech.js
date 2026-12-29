@@ -120,7 +120,7 @@
 
             utterance.lang = voice?.lang || LANGUAGE;
 
-            utterance.rate = 0.95;
+            utterance.rate = 1.05;
 
             utterance.pitch = 1;
 

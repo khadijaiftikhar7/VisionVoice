@@ -58,7 +58,7 @@ class ServerTest(unittest.TestCase):
         return self.page.post(route, json=data)
 
     def test_no_key(self):
-        for route in ("/describe", "/locate", "/read"):
+        for route in ("/describe", "/locate", "/read", "/compare"):
             response = self.page.post(route, json={"image": PICTURE})
             self.assertEqual(response.status_code, 500)
             self.assertIn("API key is missing", response.json["error"])
@@ -201,6 +201,41 @@ class ServerTest(unittest.TestCase):
                     response.headers["Cross-Origin-Embedder-Policy"],
                     "require-corp"
                 )
+
+    def test_compare_uses_the_users_left_and_right(self):
+        answer = {
+            "items": ["a red sock", "a blue sock"],
+            "match": "no",
+            "difference": "The colours differ."
+        }
+        response = self.post(
+            "/compare", {"image": PICTURE, "facing": "user"}, answer
+        )
+        self.assertEqual(
+            response.json["speech"],
+            "They do not match. On your left, a blue sock. "
+            "On your right, a red sock. The colours differ."
+        )
+
+    def test_compare_with_one_item(self):
+        answer = {"items": ["a sock"], "match": "yes", "difference": ""}
+        response = self.post("/compare", {"image": PICTURE}, answer)
+        self.assertIn("only see one item", response.json["speech"])
+
+    def test_next_model_is_tried_when_one_fails(self):
+        class Busy(FakeGemini):
+            def generate_content(self, **call):
+                result = super().generate_content(**call)
+                if len(self.calls) == 1:
+                    raise RuntimeError("busy")
+                return result
+
+        server.client = gemini = Busy("A room.")
+        response = self.page.post("/describe", json={"image": PICTURE})
+        self.assertEqual(response.json["description"], "A room.")
+        self.assertEqual(
+            [call["model"] for call in gemini.calls], server.MODELS[:2]
+        )
 
 
 if __name__ == "__main__":

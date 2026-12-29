@@ -454,8 +454,8 @@
     // TAKING THE PICTURE
     // ======================================
 
-    const FRAMES = 5;
-    const FRAME_GAP = 120;
+    const FRAMES = 3;
+    const FRAME_GAP = 100;
 
     const MEASURE_WIDTH = 320;
 
@@ -530,7 +530,7 @@
     // The user needs to hear what to do, and then a moment to do it.
 
     const INSTRUCTION_LIMIT = 6000;
-    const TIME_TO_MOVE = 700;
+    const TIME_TO_MOVE = 500;
 
     async function finishInstruction(signal) {
 
@@ -569,8 +569,8 @@
 
         speak(
             facing === "user"
-                ? "Hold it up in front of you, in the middle."
-                : "Point the camera at the text."
+                ? "Hold it in front of you."
+                : "Point at the text."
         );
 
         try {
@@ -585,7 +585,7 @@
             await finishInstruction(signal);
 
             await window.VisionCoach.waitForGoodPicture({
-                task: "read", signal
+                task: "read", signal, timeout: 3000
             });
 
             signal.throwIfAborted();

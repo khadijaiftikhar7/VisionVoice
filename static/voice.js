@@ -85,7 +85,27 @@ let isSpeaking = false;
 
     const COMMAND_TIMEOUT = 12000;
 
-    const WELCOME = "Voice is on. Say Hey VisionVoice to begin.";
+    const WELCOME =
+        "VisionVoice is ready. Say read, compare, colour, describe, or " +
+        "find and a name. Press Space to talk or to stop me.";
+
+    // These run as soon as they are heard, without waiting for the browser
+    // to decide that the sentence has ended.
+    const QUICK = [
+        "stop", "speech_stop", "read", "match", "colour", "describe", "help"
+    ];
+
+    const QUICK_WAIT = 700;
+
+    let quickTimer = null;
+
+    // True just after the user asked to talk, so that speech which is not
+    // a command gets an answer. Otherwise it is ignored: it may be meant
+    // for someone else in the room.
+    let directedUntil = 0;
+
+    // Set while a question such as "What should I find?" is open.
+    let question = null;
 
     const FAILURES = {
 
@@ -178,7 +198,7 @@ let isSpeaking = false;
 
                 label = "Listening";
 
-                message = "Say a command.";
+                message = "Say read, compare, colour, describe or find.";
 
             }
 
@@ -343,7 +363,7 @@ let isSpeaking = false;
 
             startRecognition,
 
-            400
+            150
 
         );
 
@@ -650,9 +670,45 @@ let isSpeaking = false;
 
         asleep = false;
 
+        directedUntil = Date.now() + 10000;
+
         updateUI();
 
-        speak("I'm listening.");
+        window.VisionAssist?.sound("listening");
+
+    }
+
+
+    // The Talk button and the Space key: stop talking and listen now.
+    // With "answer", the next words go to it unless they are a command.
+
+    function listenNow(answer = null) {
+
+        if (!recognition) {
+
+            speak(FAILURES.unsupported);
+
+            return false;
+
+        }
+
+        stopSpeaking();
+
+        question = answer;
+
+        if (!enabled) {
+
+            enableVoice();
+
+            awaitingFirstStart = false;
+
+        }
+
+        activate();
+
+        scheduleRestart();
+
+        return true;
 
     }
 
@@ -669,11 +725,17 @@ let isSpeaking = false;
 
         clearCommandTimeout();
 
+        clearTimeout(quickTimer);
+
+        directedUntil = 0;
+
         awake = true;
 
         asleep = false;
 
         processing = true;
+
+        window.VisionAssist?.sound("heard");
 
         suspendRecognition();
 
@@ -729,7 +791,7 @@ let isSpeaking = false;
 
         recognition.continuous = true;
 
-        recognition.interimResults = false;
+        recognition.interimResults = true;
 
         recognition.lang = "en-IN";
 
@@ -779,8 +841,25 @@ let isSpeaking = false;
 
                 const result = event.results[i];
 
+                clearTimeout(quickTimer);
+
                 if (!result.isFinal) {
+
+                    const heard = result[0].transcript.trim();
+
+                    const intent =
+                        window.VisionCommands.parse(heard)?.intent;
+
+                    if (awake && !question && QUICK.includes(intent)) {
+
+                        quickTimer = setTimeout(
+                            () => runCommand(heard), QUICK_WAIT
+                        );
+
+                    }
+
                     continue;
+
                 }
 
                 const alternatives =
@@ -844,14 +923,40 @@ let isSpeaking = false;
 
                 // Prefer alternatives that match known commands
 
-                const bestCommand =
+                const command =
                     alternatives.find(text =>
 
                         window.VisionCommands.parse(text)
 
-                    ) || alternatives[0];
+                    );
 
-                runCommand(bestCommand);
+                // The answer to an open question, unless it is a command.
+
+                if (question) {
+
+                    const answer = question;
+
+                    question = null;
+
+                    if (!command) {
+
+                        answer(alternatives[0]);
+
+                        return;
+
+                    }
+
+                }
+
+                if (!command && Date.now() > directedUntil) {
+
+                    setText(lastHeard, `Heard: ${alternatives[0]}`);
+
+                    continue;
+
+                }
+
+                runCommand(command || alternatives[0]);
 
                 return;
 
@@ -1217,7 +1322,10 @@ let isSpeaking = false;
 
         enabled = true;
 
-        awake = false;
+        // No wake phrase is needed until the user says "go to sleep".
+        awake = true;
+
+        asleep = false;
 
         failure = "";
 
@@ -1293,6 +1401,22 @@ let isSpeaking = false;
         resumeSpeaking,
 
         standby,
+
+        listenNow,
+
+        ask(prompt, answer) {
+
+            if (!recognition) {
+                return false;
+            }
+
+            listenNow(answer);
+
+            speak(prompt);
+
+            return true;
+
+        },
 
         enable: enableVoice,
 

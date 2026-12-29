@@ -169,3 +169,14 @@ check("Help me reach the cup", "guide", "cup");
 check("Guide my hand", "guide");
 check("Stop guiding", "guide_stop");
 check("Help", "help");
+
+
+// One word is enough for the main actions
+
+check("Read", "read");
+check("Compare", "match");
+check("Which is which?", "match");
+check("What am I holding?", "match");
+check("Colour", "colour");
+check("Describe", "describe");
+check("Find", "find_ask");

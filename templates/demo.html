@@ -43,12 +43,12 @@
 
         <button class="btn btn-primary" id="soundGateBtn" type="button">
             <svg class="icon" aria-hidden="true"><use href="#icon-volume"></use></svg>
-            <span id="soundGateLabel">Turn on voice and sound</span>
+            <span id="soundGateLabel">Start VisionVoice</span>
         </button>
 
         <p id="soundGateNote">
-            The page stays silent until you press this. Your browser may ask
-            to use the microphone.
+            Press Enter, or tap anywhere in this box. Your browser may ask to
+            use the camera and microphone.
         </p>
 
     </div>
@@ -87,6 +87,64 @@
         <button class="btn" id="voiceBtn" type="button">
             <span id="voiceBtnLabel">Turn on voice</span>
         </button>
+
+    </section>
+
+
+    <!-- MAIN ACTIONS: large, few, and each with a key. -->
+    <section class="actions" aria-labelledby="actionsTitle">
+
+        <h2 class="visually-hidden" id="actionsTitle">Main actions</h2>
+
+        <div class="action-grid">
+
+            <button class="btn btn-primary" id="talkBtn" type="button" aria-keyshortcuts="Space">
+                <svg class="icon" aria-hidden="true"><use href="#icon-mic"></use></svg>
+                <span>Talk</span><kbd aria-hidden="true">Space</kbd>
+            </button>
+
+            <button class="btn" id="readBtn" type="button" aria-keyshortcuts="R">
+                <svg class="icon" aria-hidden="true"><use href="#icon-text"></use></svg>
+                <span id="readLabel">Read text</span><kbd aria-hidden="true">R</kbd>
+            </button>
+
+            <button class="btn" id="matchBtn" type="button" aria-keyshortcuts="C">
+                <span id="matchLabel">Compare items</span><kbd aria-hidden="true">C</kbd>
+            </button>
+
+            <button class="btn" id="colourBtn" type="button" aria-keyshortcuts="K">
+                <span>What colour?</span><kbd aria-hidden="true">K</kbd>
+            </button>
+
+            <button class="btn" id="describeBtn" type="button" aria-keyshortcuts="D" disabled>
+                <svg class="icon" aria-hidden="true"><use href="#icon-volume"></use></svg>
+                <span>Describe</span><kbd aria-hidden="true">D</kbd>
+            </button>
+
+            <button class="btn" id="cancelAnalysisBtn" type="button" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+                <span>Cancel</span>
+            </button>
+
+            <button class="btn" id="findAskBtn" type="button" aria-keyshortcuts="F">
+                <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+                <span>Find something</span><kbd aria-hidden="true">F</kbd>
+            </button>
+
+            <button class="btn" id="stopAllBtn" type="button" aria-keyshortcuts="Escape">
+                <svg class="icon" aria-hidden="true"><use href="#icon-stop"></use></svg>
+                <span>Stop</span><kbd aria-hidden="true">Esc</kbd>
+            </button>
+
+        </div>
+
+        <p id="matchStatus"></p>
+
+        <p class="note" id="describeNote">
+            Read text, Compare and Describe each send one camera picture to
+            Google Gemini. Don't show bank cards, PINs or passwords.
+            {% if config.DEBUG %}<a href="{{ url_for('match_trial') }}">Save test pictures</a>{% endif %}
+        </p>
 
     </section>
 
@@ -138,29 +196,7 @@
                     <span id="arToggleText">Enable AR</span>
                 </button>
 
-                <button class="btn btn-primary" id="describeBtn" type="button"
-                        aria-describedby="describeNote" disabled>
-                    <svg class="icon" aria-hidden="true"><use href="#icon-volume"></use></svg>
-                    <span>Describe</span>
-                </button>
-
-                <button class="btn btn-primary" id="cancelAnalysisBtn" type="button" hidden>
-                    <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
-                    <span>Cancel</span>
-                </button>
-
-                <button class="btn" id="readBtn" type="button"
-                        aria-describedby="describeNote">
-                    <svg class="icon" aria-hidden="true"><use href="#icon-text"></use></svg>
-                    <span id="readLabel">Read text</span>
-                </button>
-
             </div>
-
-            <p class="note" id="describeNote">
-                Describe and Read text each send one camera image to Google
-                Gemini. Don't show bank cards, PINs or passwords.
-            </p>
 
             {% if config.DEBUG %}
             <p class="note" id="distanceReadings">
@@ -246,37 +282,6 @@
                 <button class="btn" id="cancelFindBtn" type="button" hidden>
                     Cancel search
                 </button>
-
-            </section>
-
-
-            <!-- COLOURS: match.js. Runs in the browser and sends nothing. -->
-            <section class="colours" aria-labelledby="coloursTitle">
-
-                <h2 id="coloursTitle">Colours and pairs</h2>
-
-                <div class="colour-controls">
-
-                    <button class="btn" id="matchBtn" type="button"
-                            aria-describedby="matchNote">
-                        <span id="matchLabel">Compare two items</span>
-                    </button>
-
-                    <button class="btn" id="colourBtn" type="button">
-                        What colour is this?
-                    </button>
-
-                </div>
-
-                <p id="matchStatus"></p>
-
-                <p class="note" id="matchNote">
-                    Compares colour and pattern only, not size, length or
-                    material. No picture is sent.
-                    {% if config.DEBUG %}
-                    <a href="{{ url_for('match_trial') }}">Save test pictures</a>
-                    {% endif %}
-                </p>
 
             </section>
 
@@ -380,9 +385,12 @@
 
         <h2 id="commandsTitle">What you can say</h2>
 
+        <details>
+        <summary>Show all voice commands</summary>
+
         <p>
-            Say "Hey VisionVoice" once, then speak normally. Press Escape to
-            stop speech or cancel a description.
+            While voice is on, just say a command. After "go to sleep", say
+            "Hey VisionVoice". Press Space to talk and Escape to stop.
         </p>
 
         <div class="command-groups">
@@ -495,6 +503,8 @@
             While voice is on, the microphone listens for your wake phrase.
             Recognition may use your browser's online speech service.
         </p>
+
+        </details>
 
     </section>
 
@@ -817,6 +827,8 @@
 <script defer src="{{ url_for('static', filename='speech.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='voice.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='assist.js') }}"></script>
 
 </body>
 </html>

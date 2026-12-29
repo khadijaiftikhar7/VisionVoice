@@ -38,7 +38,8 @@ The first command tests the page's logic and needs only Node. The second tests t
 - **Guides your hand.** "Guide my hand to the bottle" leads one hand to the object with words and the beacon, while the camera stays still. It can't tell when the hand touches something. It refuses for knives, scissors, ovens, stoves, toasters, microwaves, kettles and power outlets.
 - **Asks about other things.** For something it does not know, such as a charger, it can send one picture to Google Gemini. It asks first, unless you change that in Settings.
 - **Reads text aloud.** One picture is sent to Google Gemini, only when asked. It reads English, says which parts are unclear, and says when a date could be read two ways. Pictures and text are not stored.
-- **Compares two items.** Hold up two socks and ask "Do these match?" It compares colour and pattern in the same picture and says "These look like a pair", "Not a match" or "I'm not sure". It also answers "What colour is this?". This runs in the browser and sends nothing.
+- **Tells items apart.** Hold up two socks and say "Compare" or "Which is which?" One picture goes to Google Gemini, which says what is on your left and right and whether they match. Without Gemini, a rougher check runs in the browser. "What colour is this?" runs in the browser and sends nothing.
+- **Works without sight.** The first press starts the camera and voice. No wake phrase is needed until you say "go to sleep". Large buttons have keys: Space talk, R read, C compare, K colour, D describe, F find, Escape stop. Short tones and vibration show that it is listening or working.
 - **Describes the scene.** One camera image is sent to Google Gemini, only when asked.
 - **Coaches the camera.** It says when the picture is too dark, too bright, covered, moving or blurred, and which way to move when something is cut off. This runs in the browser and sends nothing.
 

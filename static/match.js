@@ -256,7 +256,7 @@
 
         setText(
             matchLabel,
-            task === "match" ? "Stop matching" : "Compare two items"
+            task === "match" ? "Stop comparing" : "Compare items"
         );
 
     }
@@ -456,6 +456,87 @@
 
 
     // ======================================
+    // ASKING GEMINI WHICH IS WHICH
+    // ======================================
+
+    // Gemini finds the items wherever they are held, which a person who
+    // can't see the picture needs. Without it, the check above still works.
+
+    async function identify(signal) {
+
+        const how = "Hold the items up. Keep still.";
+
+        show(how);
+
+        speak(how);
+
+        const deadline = Date.now() + 4000;
+
+        while (window.VisionVoice.isBusy() && Date.now() < deadline) {
+
+            await sleep(100);
+
+            signal.throwIfAborted();
+
+        }
+
+        await sleep(600);
+
+        signal.throwIfAborted();
+
+        let result = null;
+
+        try {
+
+            const response = await fetch("/compare", {
+
+                method: "POST",
+
+                headers: { "Content-Type": "application/json" },
+
+                signal,
+
+                body: JSON.stringify({
+                    image: window.VisionApp.captureScene(),
+                    facing: document.documentElement.dataset.cameraFacing
+                })
+
+            });
+
+            if (response.ok) {
+                result = await response.json();
+            }
+
+        } catch (error) {
+
+            signal.throwIfAborted();
+
+            console.warn("Compare request failed:", error);
+
+        }
+
+        if (!result?.speech) {
+
+            speak("I can't reach Gemini, so I will compare on this computer.");
+
+            await sleep(3500);
+
+            signal.throwIfAborted();
+
+            await compare(signal);
+
+            return;
+
+        }
+
+        show(result.speech);
+
+        speak(result.speech);
+
+    }
+
+
+    // ======================================
     // NAMING ONE COLOUR
     // ======================================
 
@@ -524,7 +605,7 @@
     // BUTTONS
     // ======================================
 
-    const startMatching = () => start("match", compare);
+    const startMatching = () => start("match", identify);
 
     const startColour = () => start("colour", nameColour);
 
