@@ -212,7 +212,12 @@
 
         const { videoWidth, videoHeight } = video;
 
-        const bitmap = await createImageBitmap(video);
+        // The model's own size, so a large picture costs nothing extra.
+
+        const bitmap = await createImageBitmap(video, {
+            resizeWidth: 640,
+            resizeHeight: 640
+        });
 
         const raw = await ask({ type: "detect", bitmap }, [bitmap]);
 

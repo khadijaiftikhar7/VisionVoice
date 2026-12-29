@@ -33,6 +33,7 @@ The first command tests the page's logic and needs only Node. The second tests t
 
 - **Finds objects.** It looks for 113 kinds of everyday object, says where each one is, and can lead you to it with an audio beacon. Detection runs in the browser.
 - **Asks about other things.** For something it does not know, such as a charger, it can send one picture to Google Gemini. It asks first, unless you change that in Settings.
+- **Reads text aloud.** One picture is sent to Google Gemini, only when asked. It reads English, says which parts are unclear, and says when a date could be read two ways. Pictures and text are not stored.
 - **Describes the scene.** One camera image is sent to Google Gemini, only when asked.
 - **Coaches the camera.** It says when the picture is too dark, too bright, covered, moving or blurred, and which way to move when something is cut off. This runs in the browser and sends nothing.
 

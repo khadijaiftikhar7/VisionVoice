@@ -177,6 +177,41 @@
     }
 
 
+    // The camera gives a large picture for reading text. The model works on a
+    // small one, so a small copy is made first and detection stays fast.
+
+    const DETECTION_WIDTH = 640;
+
+    const smallCanvas = document.createElement("canvas");
+
+    async function detectSmall(video, threshold) {
+
+        const scale = Math.min(1, DETECTION_WIDTH / video.videoWidth);
+
+        if (scale === 1) {
+            return model.detect(video, 15, threshold);
+        }
+
+        const width = Math.round(video.videoWidth * scale);
+        const height = Math.round(video.videoHeight * scale);
+
+        if (smallCanvas.width !== width || smallCanvas.height !== height) {
+            smallCanvas.width = width;
+            smallCanvas.height = height;
+        }
+
+        smallCanvas.getContext("2d").drawImage(video, 0, 0, width, height);
+
+        const predictions = await model.detect(smallCanvas, 15, threshold);
+
+        return predictions.map(prediction => ({
+            ...prediction,
+            bbox: prediction.bbox.map(value => value / scale)
+        }));
+
+    }
+
+
     // The second detector runs only while something is being searched for
     // that the first one does not know. They never run together.
 
@@ -801,7 +836,7 @@
 
             const predictions = second
                 ? await window.VisionMoreObjects.detect(video)
-                : await model.detect(video, 15, threshold);
+                : await detectSmall(video, threshold);
 
             // Ignore stale results if the camera was stopped
             if (getCameraVideo() !== video) {

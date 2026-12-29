@@ -89,7 +89,13 @@ async function initializeCamera() {
             video: {
                 facingMode: {
                     ideal: "environment"
-                }
+                },
+
+                // Without this many cameras give 640 by 480, which is too
+                // small for the writing on a label.
+
+                width: { ideal: 1920 },
+                height: { ideal: 1080 }
             },
 
             audio: false
@@ -242,6 +248,8 @@ function stopCamera() {
     // "Camera stopped." is the only message needed here.
 
     analysisController?.abort();
+
+    stopTasks();
 
     if (cameraStream) {
 
@@ -457,6 +465,8 @@ async function describeScene() {
         return;
 
     }
+
+    stopTasks();
 
     analyzing = true;
 
@@ -677,6 +687,31 @@ stopBtn.addEventListener("click", () => {
 
 
 // ======================================
+// FEATURES THAT WORK FOR A WHILE
+// ======================================
+
+// Each has isBusy(), cancel(), which says so, and dismiss(), which does not.
+
+const TASKS = ["VisionLocate", "VisionReader"];
+
+
+function getActiveTask() {
+
+    return TASKS.map(name => window[name]).find(task => task?.isBusy());
+
+}
+
+
+// Only one runs at a time.
+
+function stopTasks() {
+
+    getActiveTask()?.dismiss();
+
+}
+
+
+// ======================================
 // PUBLIC APPLICATION INTERFACE
 // ======================================
 
@@ -697,6 +732,10 @@ window.VisionApp = {
     repeatDescription,
 
     cancelAnalysis,
+
+    getActiveTask,
+
+    stopTasks,
 
     isAnalyzing() {
 

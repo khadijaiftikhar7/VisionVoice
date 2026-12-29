@@ -226,7 +226,7 @@
 
     async function locate(name) {
 
-        controller?.abort();
+        window.VisionApp.stopTasks();
 
         const request = controller = new AbortController();
 

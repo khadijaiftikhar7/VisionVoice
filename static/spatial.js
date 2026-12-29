@@ -139,6 +139,17 @@ window.VisionSpatial = {
     },
 
 
+    // A side of the picture as the user sees it. For something that has no
+    // box, such as text that runs out of the picture.
+    turnSide(side, mirrored) {
+
+        return mirrored
+            ? { left: "right", right: "left" }[side] ?? side
+            : side;
+
+    },
+
+
     // Gemini gives [ymin, xmin, ymax, xmax] from 0 to 1000, with y first.
     // This turns it into a detection for processDetections().
     fromGeminiBox([ymin, xmin, ymax, xmax], name, frameWidth, frameHeight) {

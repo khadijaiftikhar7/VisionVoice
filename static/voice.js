@@ -1175,9 +1175,9 @@ let isSpeaking = false;
 
             window.VisionApp.cancelAnalysis();
 
-        } else if (window.VisionLocate.isBusy()) {
+        } else if (window.VisionApp.getActiveTask()) {
 
-            window.VisionLocate.cancel();
+            window.VisionApp.getActiveTask().cancel();
 
         } else if (window.VisionLocate.isAsking()) {
 

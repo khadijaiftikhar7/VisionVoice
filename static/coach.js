@@ -943,7 +943,7 @@
         return window.VisionVoice.isBusy() ||
             window.VisionVoice.isProcessing() ||
             window.VisionApp.isAnalyzing() ||
-            window.VisionLocate.isBusy() ||
+            !!window.VisionApp.getActiveTask() ||
             window.VisionLocate.isAsking() ||
             window.VisionBeacon.isExamplePlaying();
 
@@ -1115,7 +1115,7 @@
                 if (
                     getTarget() ||
                     window.VisionApp.isAnalyzing() ||
-                    window.VisionLocate.isBusy()
+                    window.VisionApp.getActiveTask()
                 ) {
                     return;
                 }

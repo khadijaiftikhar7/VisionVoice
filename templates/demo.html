@@ -149,10 +149,17 @@
                     <span>Cancel</span>
                 </button>
 
+                <button class="btn" id="readBtn" type="button"
+                        aria-describedby="describeNote">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-text"></use></svg>
+                    <span id="readLabel">Read text</span>
+                </button>
+
             </div>
 
             <p class="note" id="describeNote">
-                Describe sends one camera image to Google Gemini.
+                Describe and Read text each send one camera image to Google
+                Gemini. Don't show bank cards, PINs or passwords.
             </p>
 
             {% if config.DEBUG %}
@@ -233,6 +240,23 @@
             </section>
 
         </div>
+
+
+        <!-- TEXT: shown by reader.js once something has been read. -->
+        <section class="scene" id="readSection" aria-labelledby="readTitle" hidden>
+
+            <h2 id="readTitle">Text</h2>
+
+            <p id="readSummary"></p>
+
+            <div id="readText"></div>
+
+            <div class="audio-controls" role="group" aria-label="Text playback">
+                <button class="btn" id="readNextBtn" type="button" disabled>Read next part</button>
+                <button class="btn" id="readAgainBtn" type="button" disabled>Read it again</button>
+            </div>
+
+        </section>
 
 
         <!-- SCENE DESCRIPTION -->
@@ -350,6 +374,18 @@
                     <li>What is on my left?</li>
                     <li>What is at the top?</li>
                     <li>Repeat</li>
+                </ul>
+            </div>
+
+            <div>
+                <h3>Read text</h3>
+                <ul>
+                    <li>Read this</li>
+                    <li>What is the expiry date?</li>
+                    <li>Next</li>
+                    <li>Read it again</li>
+                    <li>Spell that</li>
+                    <li>Stop</li>
                 </ul>
             </div>
 
@@ -641,6 +677,8 @@
 <script defer src="{{ url_for('static', filename='locate.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='coach.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='reader.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='commands.js') }}"></script>
 

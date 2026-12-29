@@ -88,3 +88,20 @@ check("Yes please", "yes");
 check("No", "no");
 check("No, thank you", "no");
 check("Look again", "look_again");
+
+
+// Reading
+
+check("Read this", "read");
+check("What does this say?", "read");
+check("Read the label", "read");
+check("Read the letter", "read");
+check("Read text", "read");
+check("What is the expiry date?", "read_dates");
+check("When does this expire?", "read_dates");
+check("Read it again", "read_again");
+check("Next", "read_next");
+check("Spell that", "read_spell");
+check("Stop", "stop");
+check("Say that again", "repeat");
+check("Stop talking", "speech_stop");

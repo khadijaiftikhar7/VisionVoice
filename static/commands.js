@@ -104,7 +104,39 @@
             pattern: /^(?:find|locate|look for|where is|wheres|where are|can you find|can you see|search for) (?:my |the |a |an |some |any )?(.+)$/
         },
 
-        // Answers to a question from locate.js.
+        // Reading. "Repeat" and "say that again" are for descriptions.
+
+        {
+            intent: "read",
+            pattern: /^(?:read (?:this|it|that|(?:the |this |my )?(?:text|label|letter|box|bottle|packet|bill|page|sign))|what does (?:this|it|that|the label|the letter) say)$/
+        },
+
+        {
+            intent: "read_dates",
+            pattern: /^(?:(?:what is|whats|read|tell me) the (?:expiry|expiration|best before|use by) date|when does (?:this|it) expire|what is the use by|has (?:this|it) expired)$/
+        },
+
+        {
+            intent: "read_again",
+            pattern: /^read (?:it |this |that )?again$/
+        },
+
+        {
+            intent: "read_next",
+            pattern: /^(?:next|next (?:part|paragraph)|keep reading|continue|carry on)$/
+        },
+
+        {
+            intent: "read_spell",
+            pattern: /^spell (?:that|it|this)(?: out)?$/
+        },
+
+        {
+            intent: "stop",
+            pattern: /^stop$/
+        },
+
+        // Answers to a question from locate.js or reader.js.
 
         {
             intent: "yes",
@@ -490,8 +522,57 @@
 
                 if (window.VisionLocate.isAsking()) {
                     await window.VisionLocate.answer(parsed.intent === "yes");
+                } else if (window.VisionReader.isAsking()) {
+                    window.VisionReader.answer(parsed.intent === "yes");
                 } else {
                     speak("I did not ask anything. Say help for available commands.");
+                }
+
+                break;
+
+
+            case "read":
+
+                await window.VisionReader.read();
+
+                break;
+
+
+            case "read_dates":
+
+                await window.VisionReader.read("dates");
+
+                break;
+
+
+            case "read_again":
+
+                window.VisionReader.again();
+
+                break;
+
+
+            case "read_next":
+
+                window.VisionReader.next();
+
+                break;
+
+
+            case "read_spell":
+
+                window.VisionReader.spellThat();
+
+                break;
+
+
+            case "stop":
+
+                if (window.VisionApp.getActiveTask()) {
+                    window.VisionApp.getActiveTask().cancel();
+                } else {
+                    window.VisionVoice.stopSpeaking();
+                    speak("Okay.");
                 }
 
                 break;
@@ -727,6 +808,7 @@
                     "find an object such as a bottle, phone or keys, " +
                     "tell you what I can find, " +
                     "cancel a search, turn the beacon on or off, describe your surroundings, " +
+                    "read a label or a letter, tell you an expiry date, " +
                     "list visible objects, change description detail, " +
                     "repeat a description, change accessibility settings, " +
                     "or go to sleep."

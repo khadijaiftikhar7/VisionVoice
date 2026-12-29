@@ -476,7 +476,7 @@ html[data-camera-facing="user"] #cameraVideo {
 
 .camera-controls {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--space-2);
     margin: var(--space-3) 0 var(--space-2);
 }
@@ -643,6 +643,25 @@ html[data-camera-facing="user"] #cameraVideo {
     background: var(--button-bg);
     color: var(--button-text);
     border-color: var(--button-border);
+}
+
+#readSummary {
+    margin-top: var(--space-2);
+}
+
+/* Large type, because this is what someone with some sight reads. */
+
+#readText {
+    max-width: 44rem;
+    margin: var(--space-3) 0 var(--space-4);
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+#readText p + p {
+    margin-top: var(--space-4);
 }
 
 #description {
