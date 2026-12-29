@@ -38,8 +38,8 @@
         background: 13,
 
         // The part of its square an item must fill.
-        missing: 0.1,
-        small: 0.35,
+        missing: 0.08,
+        small: 0.18,
 
         // The part of what differs from the background that must hang
         // together. Less means the background is showing as the item.
