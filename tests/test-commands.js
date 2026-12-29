@@ -105,3 +105,14 @@ check("Spell that", "read_spell");
 check("Stop", "stop");
 check("Say that again", "repeat");
 check("Stop talking", "speech_stop");
+
+
+// Landmarks and memory
+
+check("Where did I last see my phone?", "last_seen", "phone");
+check("When did you last see my phone?", "last_seen", "phone");
+check("Where did you see the remote last?", "last_seen", "remote");
+check("What is near my laptop?", "near", "laptop");
+check("What is next to the laptop?", "near", "laptop");
+check("What's near the wine glass?", "near", "wine glass");
+check("Forget what you saw", "forget");

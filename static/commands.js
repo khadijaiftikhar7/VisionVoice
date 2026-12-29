@@ -94,6 +94,23 @@
             pattern: /^(?:what is|whats|what can you see) (?:on|to|in|at) (?:my |the )?(left|right|centre|center|middle|top|bottom)$/
         },
 
+        // These come before "find", which also starts with "where".
+
+        {
+            intent: "last_seen",
+            pattern: /^(?:where|when) (?:did|have) (?:i|you) (?:last |ever )?(?:see|seen) (?:my |the |a |an |some |any )?(.+?)(?: last)?$/
+        },
+
+        {
+            intent: "near",
+            pattern: /^(?:what is|whats|what are|is there anything) (?:near|near to|next to|beside|close to|around) (?:my |the |a |an )?(.+)$/
+        },
+
+        {
+            intent: "forget",
+            pattern: /^forget (?:what you(?: have)? (?:saw|seen)|(?:the |your |all )?sightings|everything)$/
+        },
+
         {
             intent: "findable",
             pattern: /^what (?:can|(?:objects|things) can) (?:you|i) (?:find|look for|search for)$/
@@ -289,6 +306,52 @@
         await sleep(1200);
 
         return window.VisionAR.getObjects();
+
+    }
+
+
+    async function describeNear(spokenName) {
+
+        const target = window.VisionObjects.resolve(spokenName);
+
+        if (!target) {
+
+            speak(window.VisionObjects.describeUnsupported(spokenName));
+
+            return;
+
+        }
+
+        const objects = await getLiveObjects();
+
+        if (objects === null) {
+            return;
+        }
+
+        const object = objects.find(
+            object => target.labels.includes(object.label)
+        );
+
+        if (object) {
+
+            speak(window.VisionRelations.describeNearby(object, objects));
+
+        } else if (window.VisionObjects.needsSecond(target.labels)) {
+
+            // Only a search turns on the detector that knows it.
+
+            speak(
+                `I have to search for the ${target.name} first. ` +
+                `Say find my ${target.name}.`
+            );
+
+        } else {
+
+            speak(
+                `I can't see ${window.VisionObjects.withArticle(target.name)} now.`
+            );
+
+        }
 
     }
 
@@ -690,6 +753,27 @@
             }
 
 
+            case "last_seen":
+
+                speak(window.VisionMemory.describeLastSeen(parsed.argument));
+
+                break;
+
+
+            case "near":
+
+                await describeNear(parsed.argument);
+
+                break;
+
+
+            case "forget":
+
+                window.VisionMemory.forget();
+
+                break;
+
+
             case "beacon_on":
 
                 switchBeacon(true);
@@ -807,6 +891,7 @@
                     "enable or disable object detection, " +
                     "find an object such as a bottle, phone or keys, " +
                     "tell you what I can find, " +
+                    "tell you where I last saw something or what is near it, " +
                     "cancel a search, turn the beacon on or off, describe your surroundings, " +
                     "read a label or a letter, tell you an expiry date, " +
                     "list visible objects, change description detail, " +

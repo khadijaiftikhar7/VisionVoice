@@ -43,6 +43,10 @@
     // Set once a found object leaves the view, until that is spoken.
     let lossPending = false;
 
+    // What the object is next to. Said once, the first time it is found.
+    let settleRelation = null;
+    let foundOnce = false;
+
     // Set while a search waits for the camera and AR.
     let pendingSearch = null;
 
@@ -361,6 +365,9 @@
 
         lossPending = false;
 
+        settleRelation = window.VisionRelations.createSteady();
+        foundOnce = false;
+
         updateDirection(null);
 
         setText(
@@ -368,12 +375,23 @@
             `Searching for ${target.name}.`
         );
 
+        // Where it was before helps only if it is not in view now.
+
+        const visible = window.VisionAR.getObjects().some(isMatch);
+
+        const lastSeenText = visible
+            ? ""
+            : window.VisionMemory.describeForSearch(target);
+
+        window.VisionMemory.showForSearch(visible ? null : target);
+
         cancelFindBtn.hidden = false;
 
         setText(findObjectLabel, "Search again");
 
         announce(
-            `Searching for ${target.name}. Slowly move your camera.` +
+            `Searching for ${target.name}.${lastSeenText} ` +
+            "Slowly move your camera." +
             headphonesTip()
         );
 
@@ -422,6 +440,8 @@
         lastAnnouncementTime = 0;
 
         lossPending = false;
+
+        window.VisionMemory.showForSearch(null);
 
         updateBeacon();
 
@@ -563,6 +583,10 @@
 
         window.VisionBeacon.update(selectedObject);
 
+        const relation = settleRelation(
+            window.VisionRelations.describeRelation(selectedObject, objects)
+        );
+
         // Near an edge, stay in the confirmed zone until the object has
         // clearly left it.
 
@@ -603,6 +627,8 @@
 
         lossPending = false;
 
+        window.VisionMemory.showForSearch(null);
+
         if (!isSamePosition(stablePosition, position)) {
 
             stablePosition = position;
@@ -614,7 +640,11 @@
         const message =
             `${capitalize(activeTarget.name)}, ${describe(position)}.`;
 
-        setText(finderStatus, message);
+        // "Right of the laptop." It stays on the page, but is said once.
+
+        const landmark = relation ? ` ${capitalize(relation.text)}.` : "";
+
+        setText(finderStatus, message + landmark);
 
 
         // Prevent repeated or overlapping announcements.
@@ -638,7 +668,9 @@
             lastAnnouncement = message;
             lastAnnouncementTime = now;
 
-            announce(message);
+            announce(foundOnce ? message : message + landmark);
+
+            foundOnce = true;
 
         }
 

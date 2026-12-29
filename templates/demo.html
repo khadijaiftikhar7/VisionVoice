@@ -207,6 +207,9 @@
 
                 <p id="finderStatus">Select an object to begin.</p>
 
+                <!-- Written by memory.js during a search. -->
+                <p class="note" id="lastSighting" hidden></p>
+
                 <!-- Shown by locate.js for things no detector knows. -->
                 <div class="finder-choices" id="locateQuestion" role="group"
                      aria-label="Send one picture to Google Gemini?" hidden>
@@ -350,6 +353,9 @@
                     <li>Find my bottle</li>
                     <li>Where is my phone?</li>
                     <li>What can you find?</li>
+                    <li>Where did I last see my phone?</li>
+                    <li>What is near my laptop?</li>
+                    <li>Forget what you saw</li>
                     <li>Find my charger</li>
                     <li>Look again</li>
                     <li>Cancel search</li>
@@ -641,6 +647,19 @@
     </fieldset>
 
 
+    <fieldset class="settings-group">
+
+        <legend>What VisionVoice remembers</legend>
+
+        <button class="btn" id="forgetBtn" type="button">Forget sightings</button>
+
+        <p class="note">
+            Only object names, times and nearby objects are kept, in this tab.
+        </p>
+
+    </fieldset>
+
+
     <p class="note" role="status" id="settingsMessage">
         Your preferences are saved automatically.
     </p>
@@ -662,6 +681,10 @@
 <script defer src="{{ url_for('static', filename='objects.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='spatial.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='relations.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='memory.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='more-objects.js') }}"
         data-worker="{{ url_for('static', filename='detector-worker.js') }}"></script>

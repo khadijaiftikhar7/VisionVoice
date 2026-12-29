@@ -569,6 +569,10 @@ html[data-camera-facing="user"] #cameraVideo {
     overflow-wrap: anywhere;
 }
 
+#lastSighting {
+    margin-bottom: var(--space-3);
+}
+
 
 /* DETECTED OBJECTS */
 

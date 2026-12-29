@@ -32,6 +32,8 @@ The first command tests the page's logic and needs only Node. The second tests t
 ## What it does
 
 - **Finds objects.** It looks for 113 kinds of everyday object, says where each one is, and can lead you to it with an audio beacon. Detection runs in the browser.
+- **Uses landmarks.** The first time it finds something, it adds what is nearby: "Right of the laptop." People and pets are never landmarks.
+- **Remembers where things were.** While AR is on, it notes when each kind of object was last seen and what was next to it. Ask "Where did I last see my phone?" It keeps names and times in this browser tab for up to 12 hours, and never pictures. "Forget what you saw" clears them.
 - **Asks about other things.** For something it does not know, such as a charger, it can send one picture to Google Gemini. It asks first, unless you change that in Settings.
 - **Reads text aloud.** One picture is sent to Google Gemini, only when asked. It reads English, says which parts are unclear, and says when a date could be read two ways. Pictures and text are not stored.
 - **Describes the scene.** One camera image is sent to Google Gemini, only when asked.
