@@ -5,6 +5,7 @@ import json
 import base64
 import mimetypes
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from flask import (
@@ -183,7 +184,7 @@ def read_image(data):
     return base64.b64decode(encoded_image, validate=True), mime_type
 
 
-def ask_gemini(prompt, image, schema=None):
+def ask_gemini(prompt, image, schema=None, models=None):
     """Sends a prompt and its picture or pictures. With a schema, the
     answer is JSON."""
 
@@ -200,7 +201,9 @@ def ask_gemini(prompt, image, schema=None):
         for image_bytes, mime_type in images
     ]
 
-    for number, model in enumerate(MODELS, start=1):
+    models = models or MODELS
+
+    for number, model in enumerate(models, start=1):
 
         try:
             response = client.models.generate_content(
@@ -210,7 +213,7 @@ def ask_gemini(prompt, image, schema=None):
 
         except Exception as error:
 
-            if number == len(MODELS):
+            if number == len(models):
                 raise
 
             print(f"{model} failed, trying the next one:", error)
@@ -720,6 +723,100 @@ def which(data, image):
     known = type(number) is int and 1 <= number <= len(names)
 
     return {"name": names[number - 1] if known else None}
+
+
+# ======================================
+# PAKISTANI MONEY
+# ======================================
+
+# Banknotes of the State Bank of Pakistan.
+NOTES = [10, 20, 50, 75, 100, 500, 1000, 5000]
+
+MONEY_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "notes": {"type": "ARRAY", "items": {"type": "INTEGER"}},
+        "unclear": {"type": "BOOLEAN"},
+        "foreign": {"type": "BOOLEAN"}
+    },
+    "required": ["notes", "unclear", "foreign"]
+}
+
+MONEY_PROMPT = """
+    A blind person is holding money to the camera and cannot check your
+    answer. A wrong value is the worst mistake you can make.
+
+    - notes: the value of each Pakistani rupee banknote that you can clearly
+      identify, one number for each note.
+    - unclear: true if there is a note whose value you cannot be certain of,
+      for example because it is folded, partly hidden, blurred or dark.
+    - foreign: true if there is money that is not Pakistani.
+
+    Never work out a value from colour alone. You are not asked whether a
+    note is genuine.
+    """
+
+
+@app.route("/money", methods=["POST"])
+def read_money():
+    return picture_route(money)
+
+
+def money(data, image):
+
+    # Two different models look at the same picture at the same time. Only
+    # the two fast ones are used. A busy one is tried again before the
+    # other stands in for it.
+    first, second = MODELS[:2]
+    orders = [[first, first, second], [second, second, first]]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        answers = list(pool.map(
+            lambda models:
+                ask_gemini(MONEY_PROMPT, image, MONEY_SCHEMA, models),
+            orders
+        ))
+
+    return agree_on_money(answers)
+
+
+def agree_on_money(answers):
+    """Sure only when every answer names the same notes without doubt."""
+
+    readings = []
+    seen = False
+    foreign = False
+
+    for answer in answers:
+
+        if not isinstance(answer, dict):
+            answer = {"unclear": True}
+
+        notes = answer.get("notes")
+        notes = notes if isinstance(notes, list) else []
+
+        unclear = answer.get("unclear") is True or any(
+            type(note) is not int or note not in NOTES for note in notes
+        )
+
+        seen = seen or bool(notes) or unclear
+        foreign = foreign or answer.get("foreign") is True
+
+        readings.append(
+            None if unclear or answer.get("foreign") is True
+            else sorted(notes, reverse=True)
+        )
+
+    sure = bool(readings[0]) and all(
+        reading == readings[0] for reading in readings
+    )
+
+    return {
+        "sure": sure,
+        "notes": readings[0] if sure else [],
+        "seen": seen,
+        "foreign": foreign
+    }
 
 
 # ======================================

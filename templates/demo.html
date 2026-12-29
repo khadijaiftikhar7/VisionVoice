@@ -130,6 +130,10 @@
                 <span>Ask a question</span><kbd aria-hidden="true">A</kbd>
             </button>
 
+            <button class="btn" id="moneyBtn" type="button" aria-keyshortcuts="M">
+                <span>Money</span><kbd aria-hidden="true">M</kbd>
+            </button>
+
             <button class="btn" id="rememberBtn" type="button" aria-keyshortcuts="T">
                 <span>Remember this</span><kbd aria-hidden="true">T</kbd>
             </button>
@@ -298,6 +302,27 @@
                 <button class="btn" id="cancelFindBtn" type="button" hidden>
                     Cancel search
                 </button>
+
+            </section>
+
+
+            <!-- MONEY: money.js. -->
+            <section class="money" aria-labelledby="moneyTitle">
+
+                <h2 id="moneyTitle">Count money</h2>
+
+                <p id="moneyTotal">Total: 0 rupees</p>
+
+                <div class="colour-controls">
+                    <button class="btn" id="moneyAddBtn" type="button" aria-keyshortcuts="N">Add to total</button>
+                    <button class="btn" id="moneyTotalBtn" type="button">Say total</button>
+                    <button class="btn" id="moneyClearBtn" type="button">Clear total</button>
+                </div>
+
+                <p class="note">
+                    Pakistani rupee notes only. It cannot tell if a note is
+                    genuine. A picture is sent to Google Gemini.
+                </p>
 
             </section>
 
@@ -503,6 +528,18 @@
                     <li>Help me grab my bottle</li>
                     <li>Guide my hand</li>
                     <li>Stop guiding</li>
+                </ul>
+            </div>
+
+            <div>
+                <h3>Money</h3>
+                <ul>
+                    <li>What note is this?</li>
+                    <li>Add</li>
+                    <li>Count my money</li>
+                    <li>What is the total?</li>
+                    <li>Remove last</li>
+                    <li>Clear total</li>
                 </ul>
             </div>
 
@@ -892,6 +929,8 @@
 <script defer src="{{ url_for('static', filename='ask.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='mine.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='money.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='assist.js') }}"></script>
 

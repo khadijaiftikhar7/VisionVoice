@@ -201,3 +201,15 @@ check("Forget my wallet", "forget_thing", "wallet");
 check("Forget everything", "forget");
 check("What are my things?", "my_things");
 check("Find my wallet", "find", "wallet");
+
+
+// Money
+
+check("What note is this?", "money");
+check("How much money is this?", "money");
+check("Money", "money");
+check("Count my money", "money_count");
+check("Add", "money_add");
+check("What is the total?", "money_total");
+check("Remove last", "money_remove");
+check("Clear total", "money_clear");

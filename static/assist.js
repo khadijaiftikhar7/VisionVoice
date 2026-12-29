@@ -182,6 +182,8 @@
         d: "describeBtn",
         f: "findAskBtn",
         a: "askBtn",
+        m: "moneyBtn",
+        n: "moneyAddBtn",
         t: "rememberBtn"
     };
 

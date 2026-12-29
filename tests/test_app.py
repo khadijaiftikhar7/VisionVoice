@@ -272,6 +272,29 @@ class ServerTest(unittest.TestCase):
             response = self.post("/which", data, {"number": number})
             self.assertEqual(response.json, {"name": name})
 
+    def test_money_needs_two_readings_to_agree(self):
+        def reading(*notes, unclear=False):
+            return {"notes": list(notes), "unclear": unclear, "foreign": False}
+
+        agree = server.agree_on_money
+        self.assertEqual(
+            agree([reading(100, 500), reading(500, 100)])["notes"], [500, 100]
+        )
+        for other in (reading(1000), reading(500, unclear=True), reading(),
+                      reading(700), "nonsense"):
+            self.assertFalse(agree([reading(500), other])["sure"], other)
+
+    def test_money_route_asks_two_models(self):
+        response = self.post(
+            "/money", {"image": PICTURE},
+            {"notes": [50], "unclear": False, "foreign": False}
+        )
+        self.assertTrue(response.json["sure"])
+        self.assertEqual(
+            {call["model"] for call in self.gemini.calls},
+            set(server.MODELS[:2])
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

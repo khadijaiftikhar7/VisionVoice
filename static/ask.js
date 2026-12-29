@@ -68,6 +68,10 @@
 
         if (command) {
 
+            if (command.intent === "money_total") {
+                return isFollowingUp() && !window.VisionMoney?.hasTotal();
+            }
+
             return command.intent === "find" &&
                 isFollowingUp() &&
                 !window.VisionObjects.resolve(command.argument) &&

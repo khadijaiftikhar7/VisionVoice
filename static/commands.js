@@ -207,6 +207,38 @@
             pattern: /^forget (?:what you(?: have)? (?:saw|seen)|(?:the |your |all )?sightings|everything)$/
         },
 
+        // Pakistani money: money.js.
+
+        {
+            intent: "money",
+            pattern: /^(?:money|(?:what|which) (?:money|note|notes) (?:is|are) (?:this|these|that)|how much (?:money )?(?:is (?:this|that)|am i holding)|(?:check|read|identify) (?:this |the |my )?(?:money|note|notes|cash|currency))$/
+        },
+
+        {
+            intent: "money_count",
+            pattern: /^count (?:(?:my |the |this )?(?:money|notes|cash|it|this))$/
+        },
+
+        {
+            intent: "money_add",
+            pattern: /^add(?: (?:it|that|this))?(?: to (?:the )?total)?$/
+        },
+
+        {
+            intent: "money_total",
+            pattern: /^(?:total|(?:what is|whats|tell me) (?:the|my) total|how much (?:is )?(?:the |in )?total)$/
+        },
+
+        {
+            intent: "money_remove",
+            pattern: /^(?:remove|undo)(?: (?:the )?last(?: one| note)?)?$/
+        },
+
+        {
+            intent: "money_clear",
+            pattern: /^(?:(?:clear|reset) (?:the )?(?:total|count)|start counting again)$/
+        },
+
         // My things: mine.js.
 
         {
@@ -716,6 +748,48 @@
                 break;
 
             }
+
+
+            case "money":
+
+                window.VisionMoney.check();
+
+                break;
+
+
+            case "money_count":
+
+                window.VisionMoney.check({ count: true });
+
+                break;
+
+
+            case "money_add":
+
+                window.VisionMoney.add();
+
+                break;
+
+
+            case "money_total":
+
+                window.VisionMoney.tellTotal();
+
+                break;
+
+
+            case "money_remove":
+
+                window.VisionMoney.removeLast();
+
+                break;
+
+
+            case "money_clear":
+
+                window.VisionMoney.clear();
+
+                break;
 
 
             case "remember":
