@@ -55,29 +55,8 @@
     // ======================================
 
     // "Find my bag" looks for more than one type. Pressing Search again
-    // repeats the same words, until the dropdown is changed.
+    // repeats the same words, until the text box is changed.
     let lastSpokenName = null;
-
-
-    window.VisionObjects.categories.forEach(category => {
-
-        const group = document.createElement("optgroup");
-
-        group.label = category.name;
-
-        category.objects.forEach(({ label, name }) => {
-
-            group.append(
-                new Option(capitalize(name), label)
-            );
-
-        });
-
-        targetObject.append(group);
-
-    });
-
-    targetObject.value = "bottle";
 
 
     targetObject.addEventListener("change", () => {
@@ -85,16 +64,6 @@
         lastSpokenName = null;
 
     });
-
-
-    // The dropdown holds the detector's names, so "wine glass" and
-    // "backpack" chosen there never widen to "glass" or "bag".
-
-    function selectedName() {
-
-        return window.VisionObjects.displayName(targetObject.value);
-
-    }
 
 
     // ======================================
@@ -262,8 +231,11 @@
 
         pendingSearch = search;
 
-        const message =
-            `Getting the camera ready to find the ${target.name}.`;
+        const loading = needsLoading(target);
+
+        const message = loading
+            ? "Loading more objects. This takes a few seconds the first time."
+            : `Getting the camera ready to find the ${target.name}.`;
 
         setText(finderStatus, message);
 
@@ -277,10 +249,14 @@
                 announce(message);
             }
 
-        }, 1200);
+        }, loading ? 0 : 1200);
 
-        const ready = await window.VisionAR.ensure(
+        const cameraReady = await window.VisionAR.ensure(
             () => pendingSearch !== search
+        );
+
+        const ready = cameraReady && (
+            !loading || await window.VisionMoreObjects.load()
         );
 
         clearTimeout(waiting);
@@ -293,7 +269,19 @@
 
         pendingSearch = null;
 
-        if (!ready) {
+        if (cameraReady && !ready) {
+
+            hideCancelButton();
+
+            const failed =
+                `I can't look for the ${target.name} now, because the extra ` +
+                "objects did not load. A bottle, phone or chair still works.";
+
+            setText(finderStatus, failed);
+
+            announce(failed);
+
+        } else if (!ready) {
 
             hideCancelButton();
 
@@ -311,31 +299,47 @@
     }
 
 
+    // The second detector is loaded the first time it is needed.
+
+    function needsLoading(target) {
+
+        return window.VisionObjects.needsSecond(target.labels) &&
+            !window.VisionMoreObjects.isReady();
+
+    }
+
+
     async function startSearch(objectName) {
 
         const target = window.VisionObjects.resolve(objectName);
 
         if (!target) {
 
-            const message =
-                window.VisionObjects.describeUnsupported(objectName);
+            if (activeTarget || pendingSearch) {
+                stopSearch(false);
+            }
 
-            setText(finderStatus, message);
+            // Gemini may know it. That needs the user's permission.
 
-            announce(message);
+            window.VisionLocate.offer(objectName);
 
             return;
 
         }
 
-        targetObject.value = target.labels[0];
+        window.VisionLocate.dismiss();
+
+        window.VisionPicker.setName(
+            window.VisionObjects.displayName(target.labels[0])
+        );
 
         lastSpokenName = objectName;
 
-        if (
-            !window.VisionAR.isActive() &&
-            !await prepareCamera(target)
-        ) {
+        const isReady =
+            window.VisionAR.isActive() &&
+            !needsLoading(target);
+
+        if (!isReady && !await prepareCamera(target)) {
             return;
         }
 
@@ -647,13 +651,19 @@
 
     findObjectBtn.addEventListener("click", () => {
 
-        startSearch(lastSpokenName ?? selectedName());
+        startSearch(lastSpokenName ?? window.VisionPicker.getName());
 
     });
 
     cancelFindBtn.addEventListener("click", () => {
 
-        stopSearch();
+        // A look-up by Gemini borrows this button.
+
+        if (window.VisionLocate.isBusy()) {
+            window.VisionLocate.cancel();
+        } else {
+            stopSearch();
+        }
 
     });
 
@@ -694,6 +704,14 @@
         },
 
         matches: isMatch,
+
+        // True during a search for something the first detector does not
+        // know.
+
+        needsSecondDetector() {
+            return !!activeTarget &&
+                window.VisionObjects.needsSecond(activeTarget.labels);
+        },
 
         // The confirmed zone, or null. The overlay outlines it.
 

@@ -121,6 +121,38 @@ BOUNDARIES.forEach(([[before, after], place]) => {
 assert.equal(VisionSpatial.settleZone(0.9, "Left", "Right"), "Right");
 
 
+// A detector that scores differently brings its own threshold.
+
+const weak = [{ class: "keys", score: 0.4, bbox: [10, 10, 50, 50] }];
+
+assert.equal(VisionSpatial.processDetections(weak, WIDTH, HEIGHT).length, 0);
+assert.equal(
+    VisionSpatial.processDetections(weak, WIDTH, HEIGHT, { threshold: 0.35 }).length,
+    1
+);
+
+
+// Gemini's boxes: y first, from 0 to 1000, for both camera directions.
+
+const located = (box, mirrored) => VisionSpatial.processDetections(
+    [VisionSpatial.fromGeminiBox(box, "charger", WIDTH, HEIGHT)],
+    WIDTH, HEIGHT, { mirrored }
+)[0];
+
+// Near the top (y 50 to 150) and the right (x 800 to 1000) of the picture.
+
+const upperRight = [50, 800, 150, 1000];
+
+assert.deepEqual(
+    [...VisionSpatial.fromGeminiBox(upperRight, "charger", WIDTH, HEIGHT).bbox],
+    [512, 24, 128, 48]
+);
+assert.equal(located(upperRight, false).position, "upper right");
+assert.equal(located(upperRight, true).position, "upper left");
+assert.equal(located([800, 0, 1000, 200], false).position, "lower left");
+assert.equal(located([800, 0, 1000, 200], true).position, "lower right");
+
+
 // Spoken summaries. The middle row reads as it always has.
 
 const summary = (...objects) => VisionSpatial.generateSpatialSummary(objects);

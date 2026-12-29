@@ -39,6 +39,9 @@
 
     const detectionInterval = 300;
 
+    // The second detector takes longer, so it rests for less.
+    const secondDetectorInterval = 60;
+
     // The library and the model are served by VisionVoice itself, so
     // detection works without internet access.
     const { vendor, models } = document.currentScript.dataset;
@@ -170,6 +173,17 @@
     function isMirrored() {
 
         return document.documentElement.dataset.cameraFacing === "user";
+
+    }
+
+
+    // The second detector runs only while something is being searched for
+    // that the first one does not know. They never run together.
+
+    function usesSecondDetector() {
+
+        return !!window.VisionFinder?.needsSecondDetector() &&
+            window.VisionMoreObjects.isReady();
 
     }
 
@@ -671,15 +685,25 @@
     const TIMING_SAMPLES = 20;
 
     let timings = [];
+    let timedDetector = "";
 
 
     // The first detections are slow while the model warms up. They drop
     // out of the average after 20 more.
 
-    function recordTiming(startedAt) {
+    function recordTiming(startedAt, second) {
 
         if (!detectionTiming) {
             return;
+        }
+
+        const name = second
+            ? `D-FINE on ${window.VisionMoreObjects.getDevice()}`
+            : `${MODEL_BASE} on ${tf.getBackend()}`;
+
+        if (name !== timedDetector) {
+            timedDetector = name;
+            timings = [];
         }
 
         const now = performance.now();
@@ -698,7 +722,7 @@
 
         setText(
             detectionTiming,
-            `Development only. ${MODEL_BASE} on ${tf.getBackend()}: ` +
+            `Development only. ${name}: ` +
             `${Math.round(average)} ms per detection ` +
             `(average of ${timings.length}), ` +
             `${rate.toFixed(1)} results a second.`
@@ -724,6 +748,8 @@
             answering.forEach(resolve => resolve(result));
 
         const live = arEnabled;
+
+        let pause = detectionInterval;
 
         try {
 
@@ -761,12 +787,21 @@
 
             const startedAt = performance.now();
 
-            // Run local object detection
-            const predictions = await model.detect(
-                video,
-                15,
-                window.VisionSpatial.confidenceThreshold
-            );
+            // Run local object detection, with one detector or the other
+
+            const second = usesSecondDetector();
+
+            if (second) {
+                pause = secondDetectorInterval;
+            }
+
+            const threshold = second
+                ? window.VisionMoreObjects.threshold
+                : window.VisionSpatial.confidenceThreshold;
+
+            const predictions = second
+                ? await window.VisionMoreObjects.detect(video)
+                : await model.detect(video, 15, threshold);
 
             // Ignore stale results if the camera was stopped
             if (getCameraVideo() !== video) {
@@ -779,7 +814,7 @@
                     predictions,
                     video.videoWidth,
                     video.videoHeight,
-                    { mirrored: isMirrored() }
+                    { mirrored: isMirrored(), threshold }
                 );
 
             answer({
@@ -793,7 +828,7 @@
                 return;
             }
 
-            recordTiming(startedAt);
+            recordTiming(startedAt, second);
 
             latestObjects = objects;
 
@@ -835,7 +870,7 @@
 
             // Schedule the next detection after the current one
             // finishes to avoid overlapping model predictions.
-            setTimeout(detectionLoop, detectionInterval);
+            setTimeout(detectionLoop, pause);
 
         }
 

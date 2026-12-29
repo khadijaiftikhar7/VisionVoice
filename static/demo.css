@@ -503,7 +503,55 @@ html[data-camera-facing="user"] #cameraVideo {
     gap: var(--space-2);
 }
 
-.finder select {
+.picker {
+    position: relative;
+    min-width: 0;
+}
+
+.picker-list {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: 10;
+    max-height: 18rem;
+    overflow-y: auto;
+    background: var(--bg);
+    border: 2px solid var(--text);
+}
+
+.picker-group {
+    padding: var(--space-2) var(--space-3) var(--space-1);
+    color: var(--muted);
+    font-size: var(--text-small);
+}
+
+.picker-option {
+    display: flex;
+    align-items: center;
+    min-height: var(--target);
+    padding: var(--space-1) var(--space-3);
+    border-top: 1px solid var(--rule);
+    cursor: pointer;
+}
+
+.picker-option:hover {
+    text-decoration: underline;
+}
+
+.picker-option[aria-selected="true"] {
+    background: var(--button-bg);
+    color: var(--button-text);
+}
+
+.finder-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+}
+
+.finder input {
     width: 100%;
     min-height: var(--target);
     padding: 0 var(--space-3);
@@ -1024,6 +1072,7 @@ dialog::backdrop {
 @media (forced-colors: active) {
 
     .direction-guide span.active,
+    .picker-option[aria-selected="true"],
     .verbosity-btn.active {
         outline: 3px solid Highlight;
         outline-offset: -3px;

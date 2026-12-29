@@ -30,6 +30,9 @@ Thumbs.db
 *.onnx
 *.tflite
 
+# Models that VisionVoice serves itself
+!static/models/**/*.onnx
+
 # Private recordings
 *.wav
 *.mp3

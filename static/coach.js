@@ -54,7 +54,8 @@
 
     const LARGE = new Set([
         "dining table", "bed", "couch", "refrigerator", "oven", "sink",
-        "toilet", "bench", "chair", "tv"
+        "toilet", "bench", "chair", "tv", "stove", "washing machine",
+        "cupboard", "mirror", "wheelchair", "tap", "power outlet"
     ]);
 
     // Nobody can hold these up in the right place on request.
@@ -228,6 +229,8 @@
 
         const atUser = facing === "user";
 
+        const plural = window.VisionObjects.isPlural(object.name);
+
         if (atUser && isPerson(object)) {
 
             return sides.length > 1 || sides[0] === "top"
@@ -239,8 +242,10 @@
         if (sides.length > 1) {
 
             return atUser
-                ? `Move the ${object.name} away from the camera a little. It's too close.`
-                : `Move back a little. The ${object.name} is too close.`;
+                ? `Move the ${object.name} away from the camera a little. ` +
+                    `${plural ? "They're" : "It's"} too close.`
+                : `Move back a little. The ${object.name} ` +
+                    `${plural ? "are" : "is"} too close.`;
 
         }
 
@@ -457,7 +462,9 @@
 
             return `The picture is clear, but I can't see the ${target.name} yet.` +
                 (held
-                    ? " If you have it, hold it up in front of you, in the middle."
+                    ? window.VisionObjects.isPlural(target.name)
+                        ? " If you have them, hold them up in front of you, in the middle."
+                        : " If you have it, hold it up in front of you, in the middle."
                     : "");
 
         }
@@ -683,6 +690,9 @@
 
     // While the start sentence is being prepared, tips wait for it.
     let reporting = false;
+
+    // The user started the camera, not a feature that needed it.
+    let startedByUser = false;
 
     // A feature waiting for a good picture.
     let waiting = null;
@@ -912,7 +922,16 @@
 
         const view = currentScene(now);
 
-        return view ? framingTip(view, target) : undefined;
+        if (!view) {
+            return undefined;
+        }
+
+        const tip = framingTip(view, target);
+
+        // A search or a look-up may have started the camera. The user is
+        // then not trying to be in the picture.
+
+        return tip === NO_PERSON && !startedByUser ? null : tip;
 
     }
 
@@ -924,6 +943,8 @@
         return window.VisionVoice.isBusy() ||
             window.VisionVoice.isProcessing() ||
             window.VisionApp.isAnalyzing() ||
+            window.VisionLocate.isBusy() ||
+            window.VisionLocate.isAsking() ||
             window.VisionBeacon.isExamplePlaying();
 
     }
@@ -1077,6 +1098,8 @@
 
         reporting = true;
 
+        startedByUser = true;
+
         try {
 
             while (true) {
@@ -1089,7 +1112,11 @@
                     return;
                 }
 
-                if (getTarget() || window.VisionApp.isAnalyzing()) {
+                if (
+                    getTarget() ||
+                    window.VisionApp.isAnalyzing() ||
+                    window.VisionLocate.isBusy()
+                ) {
                     return;
                 }
 
@@ -1276,24 +1303,12 @@
     // WAITING FOR A GOOD PICTURE
     // ======================================
 
-    // What each task needs besides light and a steady camera. Nothing is
-    // needed for a description, which can be of anything.
-
-    const TASKS = {
-        describe: {}
-    };
-
-
     // Resolves to "good", "timeout", "cancelled", or "off" when the user has
     // turned tips off. Aborting the signal cancels it.
 
     function waitForGoodPicture({
-        task = "describe", timeout = 8000, signal
+        task, timeout = 8000, signal
     } = {}) {
-
-        if (!(task in TASKS)) {
-            throw new Error(`Unknown camera task: ${task}`);
-        }
 
         finishWaiting("cancelled");
 
@@ -1310,6 +1325,7 @@
         return new Promise(resolve => {
 
             const wait = waiting = {
+                task,
                 resolve,
                 deadline: performance.now() + timeout
             };
@@ -1408,6 +1424,7 @@
         endSession();
 
         reporting = false;
+        startedByUser = false;
 
         if (tipsAreOn()) {
             startHelping(true);
@@ -1429,7 +1446,7 @@
     });
 
 
-    document.addEventListener("visionvoice:camera-tips", () => {
+    document.addEventListener("visionvoice:cameraTips", () => {
 
         if (!tipsAreOn()) {
 

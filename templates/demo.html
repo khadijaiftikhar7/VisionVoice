@@ -179,8 +179,15 @@
 
                 <div class="finder-controls">
 
-                    <!-- finder.js fills this from objects.js. -->
-                    <select id="targetObject"></select>
+                    <!-- picker.js fills the list from objects.js. -->
+                    <div class="picker">
+                        <input type="text" id="targetObject" role="combobox"
+                               aria-expanded="false" aria-controls="targetList"
+                               aria-autocomplete="list" autocomplete="off"
+                               autocapitalize="off" spellcheck="false" maxlength="60">
+                        <div class="picker-list" id="targetList" role="listbox"
+                             aria-label="Objects" hidden></div>
+                    </div>
 
                     <button class="btn btn-primary" id="findObjectBtn" type="button">
                         <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
@@ -189,7 +196,20 @@
 
                 </div>
 
+                <p class="visually-hidden" id="targetCount" role="status"></p>
+
                 <p id="finderStatus">Select an object to begin.</p>
+
+                <!-- Shown by locate.js for things no detector knows. -->
+                <div class="finder-choices" id="locateQuestion" role="group"
+                     aria-label="Send one picture to Google Gemini?" hidden>
+                    <button class="btn btn-primary" id="locateYesBtn" type="button">Yes, send it</button>
+                    <button class="btn" id="locateNoBtn" type="button">No</button>
+                </div>
+
+                <button class="btn" id="lookAgainBtn" type="button" hidden>
+                    Look again
+                </button>
 
                 <button class="btn" id="cancelFindBtn" type="button" hidden>
                     Cancel search
@@ -306,6 +326,8 @@
                     <li>Find my bottle</li>
                     <li>Where is my phone?</li>
                     <li>What can you find?</li>
+                    <li>Find my charger</li>
+                    <li>Look again</li>
                     <li>Cancel search</li>
                 </ul>
             </div>
@@ -556,6 +578,33 @@
     </fieldset>
 
 
+    <fieldset class="settings-group">
+
+        <legend>Ask Gemini about other objects</legend>
+
+        <label class="setting-option">
+            <input type="radio" name="askGemini" value="ask" checked>
+            Ask me each time
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="askGemini" value="always">
+            Always
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="askGemini" value="never">
+            Never
+        </label>
+
+        <p class="note">
+            For things VisionVoice can't find itself, such as a charger, it can
+            send one camera picture to Google Gemini.
+        </p>
+
+    </fieldset>
+
+
     <p class="note" role="status" id="settingsMessage">
         Your preferences are saved automatically.
     </p>
@@ -578,11 +627,18 @@
 
 <script defer src="{{ url_for('static', filename='spatial.js') }}"></script>
 
+<script defer src="{{ url_for('static', filename='more-objects.js') }}"
+        data-worker="{{ url_for('static', filename='detector-worker.js') }}"></script>
+
 <script defer src="{{ url_for('static', filename='ar.js') }}"
         data-vendor="{{ url_for('static', filename='vendor/') }}"
         data-models="{{ url_for('static', filename='models/') }}"></script>
 
+<script defer src="{{ url_for('static', filename='picker.js') }}"></script>
+
 <script defer src="{{ url_for('static', filename='finder.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='locate.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='coach.js') }}"></script>
 

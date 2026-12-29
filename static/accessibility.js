@@ -306,48 +306,53 @@
     });
 
 
-    // CAMERA TIPS
+    // SETTINGS WITH A FEW CHOICES
+    // Each is a group of radio buttons called "name". The choice is kept in
+    // the browser and in <html data-...>. The first value is the default.
 
-    function applyCameraTips(tips, save = true) {
+    function addChoice(name, key, values) {
 
-        if (tips !== "off") {
-            tips = "on";
+        const inputs = document.querySelectorAll(`input[name="${name}"]`);
+
+        function apply(value, save = true) {
+
+            if (!values.includes(value)) {
+                value = values[0];
+            }
+
+            root.dataset[name] = value;
+
+            inputs.forEach(input => {
+                input.checked = input.value === value;
+            });
+
+            if (save) {
+                savePreference(key, value);
+            }
+
+            document.dispatchEvent(new Event(`visionvoice:${name}`));
+
         }
 
-        root.dataset.cameraTips = tips;
+        inputs.forEach(input => {
 
-        document.querySelectorAll(
-            'input[name="cameraTips"]'
-        ).forEach(input => {
+            input.addEventListener("change", () => {
 
-            input.checked = input.value === tips;
+                if (input.checked) {
+                    apply(input.value);
+                }
+
+            });
 
         });
 
-        if (save) {
-            savePreference("visionvoice-camera-tips", tips);
-        }
-
-        document.dispatchEvent(
-            new Event("visionvoice:camera-tips")
-        );
+        apply(readPreference(key), false);
 
     }
 
+    addChoice("cameraTips", "visionvoice-camera-tips", ["on", "off"]);
 
-    document.querySelectorAll(
-        'input[name="cameraTips"]'
-    ).forEach(input => {
-
-        input.addEventListener("change", () => {
-
-            if (input.checked) {
-                applyCameraTips(input.value);
-            }
-
-        });
-
-    });
+    addChoice("askGemini", "visionvoice-ask-gemini", ["ask", "always", "never"]);
 
 
     // BEACON VOLUME
@@ -541,8 +546,6 @@
     applyCameraFacing();
 
     applyGuidance(readPreference("visionvoice-guidance"), false);
-
-    applyCameraTips(readPreference("visionvoice-camera-tips"), false);
 
     const savedVolume = Number(readPreference("visionvoice-beacon-volume"));
 

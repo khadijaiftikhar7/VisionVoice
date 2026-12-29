@@ -104,6 +104,23 @@
             pattern: /^(?:find|locate|look for|where is|wheres|where are|can you find|can you see|search for) (?:my |the |a |an |some |any )?(.+)$/
         },
 
+        // Answers to a question from locate.js.
+
+        {
+            intent: "yes",
+            pattern: /^(?:yes|yeah|yep|sure|ok|okay|go ahead|yes send it)$/
+        },
+
+        {
+            intent: "no",
+            pattern: /^(?:no|nope|no thanks|no thank you|dont|do not send it)$/
+        },
+
+        {
+            intent: "look_again",
+            pattern: /^(?:look|check|try) again$/
+        },
+
         // Speech recognition sometimes hears "bacon".
 
         {
@@ -467,6 +484,26 @@
             }
 
 
+            case "yes":
+
+            case "no":
+
+                if (window.VisionLocate.isAsking()) {
+                    await window.VisionLocate.answer(parsed.intent === "yes");
+                } else {
+                    speak("I did not ask anything. Say help for available commands.");
+                }
+
+                break;
+
+
+            case "look_again":
+
+                await window.VisionLocate.lookAgain();
+
+                break;
+
+
             case "findable":
 
                 speak(window.VisionObjects.describeCategories());
@@ -476,7 +513,11 @@
 
             case "cancel_search":
 
-                window.VisionFinder?.stop();
+                if (window.VisionLocate.isBusy()) {
+                    window.VisionLocate.cancel();
+                } else {
+                    window.VisionFinder?.stop();
+                }
 
                 break;
 
@@ -683,7 +724,7 @@
                 speak(
                     "You can ask me to start, stop or check the camera, " +
                     "enable or disable object detection, " +
-                    "find an object such as a bottle or phone, " +
+                    "find an object such as a bottle, phone or keys, " +
                     "tell you what I can find, " +
                     "cancel a search, turn the beacon on or off, describe your surroundings, " +
                     "list visible objects, change description detail, " +

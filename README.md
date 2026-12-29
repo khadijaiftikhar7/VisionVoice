@@ -23,11 +23,16 @@ Set `FLASK_DEBUG=1` during development. The demo page then also shows the detect
 node tests/run.js
 ```
 
-There is nothing to install or build for the tests.
+```
+python -m unittest tests/test_app.py
+```
+
+The first command tests the page's logic and needs only Node. The second tests the server with a pretend Gemini, so it sends nothing.
 
 ## What it does
 
-- **Finds objects.** It looks for 47 kinds of everyday object, says where each one is, and can lead you to it with an audio beacon. Detection runs in the browser.
+- **Finds objects.** It looks for 113 kinds of everyday object, says where each one is, and can lead you to it with an audio beacon. Detection runs in the browser.
+- **Asks about other things.** For something it does not know, such as a charger, it can send one picture to Google Gemini. It asks first, unless you change that in Settings.
 - **Describes the scene.** One camera image is sent to Google Gemini, only when asked.
 - **Coaches the camera.** It says when the picture is too dark, too bright, covered, moving or blurred, and which way to move when something is cut off. This runs in the browser and sends nothing.
 
@@ -40,6 +45,24 @@ Ask at any time with "Check my camera", "Is the picture okay?" or "Am I in the f
 The advice depends on the **Camera direction** setting. If the camera points away, it says which way to move the camera. If it points at you, it says which way to move yourself or the object.
 
 The light and blur limits are at the top of `static/coach.js`. They are estimates and have not been tuned on many cameras.
+
+### Two object detectors
+
+47 objects are found by COCO-SSD, which is fast. The other 66, such as keys, glasses and shoes, need D-FINE Small trained on Objects365. It loads the first time someone looks for one of them. Only one detector runs at a time.
+
+These were measured on 315 labelled photos from LVIS, most of them cluttered, on a laptop with Intel graphics:
+
+| | With WebGPU | Without |
+|---|---|---|
+| File used | `model.onnx`, 42 MB | `model_uint8.onnx`, 11 MB |
+| Time for each picture | about 315 ms | 330 to 520 ms |
+| Objects found | 352 of 555 | 302 of 555 |
+| False alarms | 2 of 150 | 3 of 150 |
+| Keys, wallets, glasses found | 7 of 16, 10 of 19, 25 of 27 | 4 of 16, 8 of 19, 24 of 27 |
+
+The half-precision files (`fp16`, `q4f16`) are not used. They found nothing with WebGPU on that laptop.
+
+The server sends two headers (`Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`) so that browsers without WebGPU may use several processor cores. A page that loads files from other sites will not work unless those sites allow it.
 
 ## Settings
 
@@ -54,6 +77,7 @@ All settings are kept in the browser.
 | Beacon volume | 10% to 100% |
 | Camera direction | Pointing away from me, Pointing at me |
 | Camera tips | On, Off |
+| Ask Gemini about other objects | Ask me each time, Always, Never |
 
 ## Licences
 
@@ -64,6 +88,11 @@ VisionVoice's own code is under the licence in `LICENSE`. These files come from 
 | `static/vendor/tf.min.js` | TensorFlow.js | Apache 2.0 |
 | `static/vendor/coco-ssd.min.js` | TensorFlow.js models | Apache 2.0 |
 | `static/models/ssdlite_mobilenet_v2/` | TensorFlow.js models | Apache 2.0 |
+| `static/vendor/transformers.min.js` | Transformers.js | Apache 2.0 |
+| `static/vendor/ort-wasm-*` | ONNX Runtime Web | MIT |
+| `static/models/dfine_s_obj365/` | D-FINE, converted by onnx-community | Apache 2.0, see below |
 | `static/fonts/` | Archivo, Atkinson Hyperlegible Next and Mono, Doto | SIL Open Font License |
 
 The licence texts are in `static/vendor/` and `static/fonts/`.
+
+D-FINE's code is under Apache 2.0, but its authors warn that models trained on Objects365 may also fall under that dataset's terms. VisionVoice uses it for a university project and not commercially. Check those terms before using it for anything else.

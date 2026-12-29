@@ -2,7 +2,8 @@
 {% set page_description = "VisionVoice is a web app for blind and low-vision people. It spots everyday objects through the camera and says where they are." %}
 {% set commands = [
     "Find my bottle",
-    "Where is my phone?",
+    "Where are my keys?",
+    "Find my charger",
     "What is on my left?",
     "Describe my surroundings",
     "Check my camera",
@@ -109,9 +110,9 @@
 
     <!-- FACTS: the numbers come from objects.js and spatial.js. -->
     <section class="facts" aria-label="In numbers">
-        <p><span class="number">47</span> kinds of everyday object it can find</p>
+        <p><span class="number">113</span> kinds of everyday object it can find</p>
         <p><span class="number">9</span> positions it can name, from upper left to lower right</p>
-        <p><span class="number">1</span> image sent to Google, only when you ask for a description</p>
+        <p><span class="number">1</span> image sent to Google, only when you ask for it or agree to it</p>
     </section>
 
     {{ rule() }}
@@ -207,6 +208,11 @@
         </div>
 
         <p class="does-more">
+            For something it does not know, such as a charger, it can ask
+            Google&rsquo;s Gemini to look at one picture. It asks you first.
+        </p>
+
+        <p class="does-more">
             It also tells you when the picture is no good, and what to do:
             "It's too dark. Turn on a light." Say "Check my camera" to ask at
             any time.
@@ -253,8 +259,13 @@
             <li>It recognises common object types, not your particular bottle or phone.</li>
             <li>Left, right, high and low describe the camera view, not the room.</li>
             <li>
-                Object detection runs on your device. When you ask for a scene
-                description, one camera image is sent to Google&rsquo;s Gemini service.
+                Object detection runs on your device. A scene description, or a
+                look-up you agree to, sends one camera image to Google&rsquo;s
+                Gemini service.
+            </li>
+            <li>
+                Small things such as keys and wallets are often missed. Hold the
+                camera closer, and do not take silence to mean they are not there.
             </li>
             <li>Voice recognition may use your browser&rsquo;s online speech service.</li>
         </ul>

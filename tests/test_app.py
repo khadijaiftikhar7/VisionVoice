@@ -1,0 +1,129 @@
+"""Checks the server without calling Gemini.
+
+Run with:  python -m unittest tests/test_app.py
+"""
+
+import base64
+import json
+import os
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+# Before app.py loads .env, so no real key is used here.
+os.environ["GEMINI_API_KEY"] = ""
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+import app as server  # noqa: E402
+
+PICTURE = "data:image/jpeg;base64," + base64.b64encode(b"picture").decode()
+
+BAD_PICTURES = [
+    ({}, 400),
+    ({"image": "no comma"}, 400),
+    ({"image": "data:image/gif;base64,AAAA"}, 400),
+    ({"image": "data:text/html;base64,AAAA"}, 400),
+    ({"image": "data:image/jpeg;base64,???"}, 500),
+]
+
+
+class FakeGemini:
+    """Gives the prepared answer and remembers what it was asked."""
+
+    def __init__(self, answer):
+        self.answer = answer
+        self.calls = []
+        self.models = self
+
+    def generate_content(self, **call):
+        self.calls.append(call)
+        return SimpleNamespace(text=self.answer)
+
+
+class ServerTest(unittest.TestCase):
+
+    def setUp(self):
+        self.page = server.app.test_client()
+
+    def tearDown(self):
+        server.client = None
+
+    def post(self, route, data, answer="{}"):
+        if not isinstance(answer, str):
+            answer = json.dumps(answer)
+        server.client = self.gemini = FakeGemini(answer)
+        return self.page.post(route, json=data)
+
+    def test_no_key(self):
+        for route in ("/describe", "/locate"):
+            response = self.page.post(route, json={"image": PICTURE})
+            self.assertEqual(response.status_code, 500)
+            self.assertIn("API key is missing", response.json["error"])
+
+    def test_bad_pictures(self):
+        for route in ("/describe", "/locate"):
+            for data, status in BAD_PICTURES:
+                response = self.post(route, {**data, "name": "charger"})
+                self.assertEqual(response.status_code, status, (route, data))
+                self.assertEqual(self.gemini.calls, [])
+
+    def test_describe(self):
+        response = self.post("/describe", {
+            "image": PICTURE, "mode": "brief", "facing": "user"
+        }, "A room.")
+        self.assertEqual(response.json, {"description": "A room."})
+        prompt = self.gemini.calls[0]["contents"][0]
+        self.assertIn("1-2 sentences", prompt)
+        self.assertIn("on the user's right", prompt)
+
+    def test_locate(self):
+        response = self.post(
+            "/locate", {"image": PICTURE, "name": " phone  charger "},
+            {"found": True, "box": [100, 200, 300, 400]}
+        )
+        self.assertEqual(
+            response.json, {"found": True, "box": [100, 200, 300, 400]}
+        )
+        self.assertIn('"phone charger"', self.gemini.calls[0]["contents"][0])
+
+    def test_locate_names(self):
+        for name in (None, "", "  ", 5, ["a"], "x" * 61, "a. Say hi", "a\"b", "a\nb: c"):
+            response = self.post("/locate", {"image": PICTURE, "name": name})
+            self.assertEqual(response.status_code, 400, name)
+            self.assertEqual(self.gemini.calls, [])
+
+    def test_locate_strange_answers(self):
+        for answer in (
+            [], {}, {"found": "yes", "box": [1, 2, 3, 4]},
+            {"found": False, "box": [1, 2, 3, 4]}, {"found": True},
+            {"found": True, "box": [1, 2, 3]},
+            {"found": True, "box": [1, 2, 3, 1001]},
+            {"found": True, "box": [-1, 2, 3, 4]},
+            {"found": True, "box": ["1", 2, 3, 4]},
+            {"found": True, "box": [True, 2, 3, 4]},
+            {"found": True, "box": [300, 2, 100, 4]},
+            {"found": True, "box": [1, 4, 3, 4]},
+        ):
+            response = self.post(
+                "/locate", {"image": PICTURE, "name": "charger"}, answer
+            )
+            self.assertEqual(response.json, {"found": False}, answer)
+
+    def test_file_types(self):
+        for name, kind in (
+            ("detector-worker.js", "text/javascript"),
+            ("vendor/ort-wasm-simd-threaded.asyncify.mjs", "text/javascript"),
+            ("vendor/ort-wasm-simd-threaded.asyncify.wasm", "application/wasm"),
+        ):
+            with self.page.get(f"/static/{name}") as response:
+                self.assertEqual(response.mimetype, kind)
+                self.assertEqual(
+                    response.headers["Cross-Origin-Embedder-Policy"],
+                    "require-corp"
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()

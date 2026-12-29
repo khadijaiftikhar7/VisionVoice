@@ -139,15 +139,34 @@ window.VisionSpatial = {
     },
 
 
+    // Gemini gives [ymin, xmin, ymax, xmax] from 0 to 1000, with y first.
+    // This turns it into a detection for processDetections().
+    fromGeminiBox([ymin, xmin, ymax, xmax], name, frameWidth, frameHeight) {
+
+        return {
+            class: name,
+            score: 1,
+            bbox: [
+                xmin / 1000 * frameWidth,
+                ymin / 1000 * frameHeight,
+                (xmax - xmin) / 1000 * frameWidth,
+                (ymax - ymin) / 1000 * frameHeight
+            ]
+        };
+
+    },
+
+
     // Process raw object detection results.
     // "mirrored" is for a camera that points at the user. Left and right
     // are swapped here and nowhere else, so everything that uses the
-    // result agrees, including the box.
+    // result agrees, including the box. "threshold" is for a detector that
+    // scores differently.
     processDetections(
         predictions,
         frameWidth,
         frameHeight,
-        { mirrored = false } = {}
+        { mirrored = false, threshold = this.confidenceThreshold } = {}
     ) {
 
         if (frameWidth <= 0 || frameHeight <= 0) {
@@ -158,7 +177,7 @@ window.VisionSpatial = {
 
             // Ignore low-confidence predictions
             .filter(object =>
-                object.score >= this.confidenceThreshold
+                object.score >= threshold
             )
 
             // Add spatial information

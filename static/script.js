@@ -690,6 +690,8 @@ window.VisionApp = {
 
     describeScene,
 
+    captureScene,
+
     setVerbosity,
 
     repeatDescription,

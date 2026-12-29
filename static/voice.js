@@ -1175,6 +1175,14 @@ let isSpeaking = false;
 
             window.VisionApp.cancelAnalysis();
 
+        } else if (window.VisionLocate.isBusy()) {
+
+            window.VisionLocate.cancel();
+
+        } else if (window.VisionLocate.isAsking()) {
+
+            window.VisionLocate.answer(false);
+
         } else if (isSpeaking) {
 
             stopSpeaking();

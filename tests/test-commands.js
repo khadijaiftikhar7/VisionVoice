@@ -78,3 +78,13 @@ check("Is the picture okay?", "check_picture");
 check("Is the picture OK?", "check_picture");
 check("Am I in the frame?", "check_person");
 check("Am I in frame?", "check_person");
+
+
+// Asking Gemini about other things
+
+check("Find my socks", "find", "socks");
+check("Yes", "yes");
+check("Yes please", "yes");
+check("No", "no");
+check("No, thank you", "no");
+check("Look again", "look_again");
