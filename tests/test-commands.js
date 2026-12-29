@@ -180,3 +180,11 @@ check("What am I holding?", "match");
 check("Colour", "colour");
 check("Describe", "describe");
 check("Find", "find_ask");
+
+
+// Questions of the user's own
+
+check("Ask what is the total", "ask", "what is the total");
+check("Ask about this", "ask");
+check("Question", "ask");
+check("New picture", "new_picture");

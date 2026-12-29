@@ -104,8 +104,12 @@ let isSpeaking = false;
     // for someone else in the room.
     let directedUntil = 0;
 
-    // Set while a question such as "What should I find?" is open.
+    // Set while a question such as "What should I find?" is open:
+    // { answer, anything, until }.
     let question = null;
+
+    // Commands that still work while such a question is open.
+    const CONTROLS = ["stop", "speech_stop", "sleep", "cancel_search", "help"];
 
     const FAILURES = {
 
@@ -682,7 +686,7 @@ let isSpeaking = false;
     // The Talk button and the Space key: stop talking and listen now.
     // With "answer", the next words go to it unless they are a command.
 
-    function listenNow(answer = null) {
+    function listenNow(answer = null, anything = false) {
 
         if (!recognition) {
 
@@ -694,7 +698,8 @@ let isSpeaking = false;
 
         stopSpeaking();
 
-        question = answer;
+        question = answer &&
+            { answer, anything, until: Date.now() + 25000 };
 
         if (!enabled) {
 
@@ -931,14 +936,21 @@ let isSpeaking = false;
                     );
 
                 // The answer to an open question, unless it is a command.
+                // With "anything", even words that are a command are the
+                // answer, apart from the controls.
 
-                if (question) {
+                if (question && Date.now() < question.until) {
 
-                    const answer = question;
+                    const { answer, anything } = question;
 
                     question = null;
 
-                    if (!command) {
+                    const intent = command &&
+                        window.VisionCommands.parse(command).intent;
+
+                    if (!intent || (anything && !CONTROLS.includes(intent))) {
+
+                        setText(lastHeard, `You said: ${alternatives[0]}`);
 
                         answer(alternatives[0]);
 
@@ -948,15 +960,25 @@ let isSpeaking = false;
 
                 }
 
-                if (!command && Date.now() > directedUntil) {
+                const directed = Date.now() <= directedUntil;
 
-                    setText(lastHeard, `Heard: ${alternatives[0]}`);
+                const words = command || alternatives[0];
+
+                if (window.VisionAsk?.takes(words, directed)) {
+
+                    runCommand(`ask ${words}`);
+
+                } else if (command || directed) {
+
+                    runCommand(words);
+
+                } else {
+
+                    setText(lastHeard, `Heard: ${words}`);
 
                     continue;
 
                 }
-
-                runCommand(command || alternatives[0]);
 
                 return;
 
@@ -1276,6 +1298,11 @@ let isSpeaking = false;
             return;
         }
 
+        // An open question, such as "What should I find?", ends too.
+        question = null;
+
+        directedUntil = 0;
+
         if (window.VisionApp.isAnalyzing()) {
 
             window.VisionApp.cancelAnalysis();
@@ -1404,18 +1431,22 @@ let isSpeaking = false;
 
         listenNow,
 
-        ask(prompt, answer) {
+        ask(prompt, answer, { anything = false } = {}) {
 
             if (!recognition) {
                 return false;
             }
 
-            listenNow(answer);
+            listenNow(answer, anything);
 
             speak(prompt);
 
             return true;
 
+        },
+
+        dropQuestion() {
+            question = null;
         },
 
         enable: enableVoice,

@@ -77,7 +77,8 @@
     // A soft tick while a picture is being looked at, so that waiting is
     // never silent.
 
-    const WAITS = /^\/(read|describe|compare|locate)$/;
+    const WAITS =
+        /^\/(read|describe|compare|locate|ask|learn|find-mine|which|money)$/;
 
     const send = window.fetch.bind(window);
 
@@ -132,6 +133,8 @@
             window.VisionFinder.stop(false);
         }
 
+        window.VisionVoice.dropQuestion();
+
         window.VisionVoice.stopSpeaking();
 
         navigator.vibrate?.(60);
@@ -177,7 +180,8 @@
         c: "matchBtn",
         k: "colourBtn",
         d: "describeBtn",
-        f: "findAskBtn"
+        f: "findAskBtn",
+        a: "askBtn"
     };
 
     document.addEventListener("keydown", event => {

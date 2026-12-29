@@ -126,6 +126,10 @@
                 <span>Cancel</span>
             </button>
 
+            <button class="btn" id="askBtn" type="button" aria-keyshortcuts="A">
+                <span>Ask a question</span><kbd aria-hidden="true">A</kbd>
+            </button>
+
             <button class="btn" id="findAskBtn" type="button" aria-keyshortcuts="F">
                 <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
                 <span>Find something</span><kbd aria-hidden="true">F</kbd>
@@ -140,8 +144,16 @@
 
         <p id="matchStatus"></p>
 
+        <form class="ask-form" id="askForm">
+            <label for="askText">Or type a question about what the camera sees</label>
+            <input type="text" id="askText" maxlength="300" autocomplete="off">
+            <button class="btn" type="submit">Ask</button>
+        </form>
+
+        <p id="askAnswer"></p>
+
         <p class="note" id="describeNote">
-            Read text, Compare and Describe each send one camera picture to
+            Read text, Compare, Describe and Ask send a camera picture to
             Google Gemini. Don't show bank cards, PINs or passwords.
             {% if config.DEBUG %}<a href="{{ url_for('match_trial') }}">Save test pictures</a>{% endif %}
         </p>
@@ -466,6 +478,16 @@
                     <li>Help me grab my bottle</li>
                     <li>Guide my hand</li>
                     <li>Stop guiding</li>
+                </ul>
+            </div>
+
+            <div>
+                <h3>Questions</h3>
+                <ul>
+                    <li>Ask what is the total</li>
+                    <li>Ask, then your question</li>
+                    <li>And what is the date? (follow-up)</li>
+                    <li>New picture</li>
                 </ul>
             </div>
 
@@ -827,6 +849,10 @@
 <script defer src="{{ url_for('static', filename='speech.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='voice.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='shot.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='ask.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='assist.js') }}"></script>
 

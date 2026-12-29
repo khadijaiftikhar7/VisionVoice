@@ -237,6 +237,21 @@ class ServerTest(unittest.TestCase):
             [call["model"] for call in gemini.calls], server.MODELS[:2]
         )
 
+    def test_ask_sends_the_question_and_history(self):
+        response = self.post("/ask", {
+            "image": PICTURE, "question": "And the date?",
+            "history": [{"question": "Total?", "answer": "500 rupees."}],
+            "language": "en"
+        }, "**12 March.**")
+        self.assertEqual(response.json, {"answer": "12 March."})
+        prompt = self.gemini.calls[0]["contents"][0]
+        self.assertIn("500 rupees.", prompt)
+        self.assertIn('"And the date?"', prompt)
+
+    def test_ask_needs_a_question(self):
+        response = self.post("/ask", {"image": PICTURE, "question": "  "})
+        self.assertEqual(response.status_code, 400)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -29,6 +29,18 @@
 
     const rules = [
 
+        // Questions of the user's own, answered by ask.js.
+
+        {
+            intent: "ask",
+            pattern: /^(?:ask(?: a question| about (?:this|it|the picture))?|question)(?: (.+))?$/
+        },
+
+        {
+            intent: "new_picture",
+            pattern: /^(?:new picture|new photo|take (?:a )?new picture)$/
+        },
+
         // One word is enough for the main actions.
 
         {
@@ -674,6 +686,22 @@
             }
 
 
+            case "ask":
+
+                // Not awaited, so that "stop" can be heard meanwhile.
+
+                window.VisionAsk.ask(parsed.argument);
+
+                break;
+
+
+            case "new_picture":
+
+                window.VisionAsk.newPicture();
+
+                break;
+
+
             case "find_ask":
 
                 window.VisionAssist.askWhatToFind();
@@ -939,7 +967,7 @@
 
             case "match":
 
-                await window.VisionMatch.start();
+                window.VisionMatch.start();
 
                 break;
 
@@ -1077,7 +1105,8 @@
                 speak(
                     "Say read, to hear text. Compare, to know which item " +
                     "is which. Colour. Describe. Or find, and a name, " +
-                    "such as find my bottle. Press Space to talk, and " +
+                    "such as find my bottle. Ask, then any question about " +
+                    "what is in front of you. Press Space to talk, and " +
                     "Escape to stop me."
                 );
 
