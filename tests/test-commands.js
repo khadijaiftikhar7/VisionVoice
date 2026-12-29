@@ -145,3 +145,17 @@ assert.equal(
 ].forEach(text => check(text, "unsafe"));
 
 check("What is in front of me?", "describe");
+
+
+// Matching and colours. "Find my socks" is still a search.
+
+check("Match my socks", "match");
+check("Do these match?", "match");
+check("Are these a pair?", "match");
+check("Do these socks match?", "match");
+check("Compare two items", "match");
+check("Stop matching", "match_stop");
+check("What colour is this?", "colour");
+check("What color is my shirt?", "colour");
+check("Find my socks", "find", "socks");
+check("Find a match", "find", "match");

@@ -1,0 +1,77 @@
+{% set page_title = "Matching trial (development only)" %}
+{% set page_description = "Saves test pictures of pairs on this computer. For development only." %}
+<!DOCTYPE html>
+<html lang="en" data-page="demo" data-theme="light" data-text-size="standard">
+<head>
+    {% include "_head.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='demo.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='depth-trial.css') }}">
+</head>
+
+<body>
+
+<main id="main">
+
+    <h1>Matching trial</h1>
+
+    <p>
+        Development only. Pictures are saved on this computer in the folder
+        match-pictures, which Git ignores. Nothing is sent anywhere else.
+    </p>
+
+    <p>
+        Take about ten real pairs and ten near misses, such as black and navy,
+        each in bright and in dim light. The limits to change are at the top of
+        static/colours.js.
+    </p>
+
+    <video id="cameraVideo" autoplay playsinline muted></video>
+
+    <p id="status" role="status">Press Start.</p>
+
+    <button class="btn btn-primary" id="startBtn" type="button">Start</button>
+
+    <form id="trial" hidden>
+
+        <label>These two are
+            <select id="pairKind">
+                <option value="same">a real pair</option>
+                <option value="different">different</option>
+            </select>
+        </label>
+
+        <label>The light is
+            <select id="lightKind">
+                <option value="bright">bright</option>
+                <option value="dim">dim</option>
+            </select>
+        </label>
+
+        <button class="btn btn-primary">Save picture</button>
+
+    </form>
+
+    <p id="summary"></p>
+
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Results">
+        <table id="results">
+            <thead>
+                <tr>
+                    <th>Picture</th>
+                    <th>Answer</th>
+                    <th>Colour difference</th>
+                    <th>Light</th>
+                    <th>What is said</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+</main>
+
+<script defer src="{{ url_for('static', filename='colours.js') }}"></script>
+<script defer src="{{ url_for('static', filename='match-trial.js') }}"></script>
+
+</body>
+</html>

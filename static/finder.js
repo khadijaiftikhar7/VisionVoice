@@ -335,6 +335,8 @@
 
         }
 
+        window.VisionApp.stopTasks();
+
         window.VisionLocate.dismiss();
 
         window.VisionPicker.setName(

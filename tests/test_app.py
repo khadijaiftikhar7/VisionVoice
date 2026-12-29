@@ -7,6 +7,7 @@ import base64
 import json
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -162,6 +163,31 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(self.page.get("/depth-trial").status_code, 200)
         finally:
             server.app.debug = False
+
+    def test_match_pictures(self):
+        send = lambda **data: self.page.post("/match-pictures", json=data)
+        picture = "data:image/png;base64," + base64.b64encode(b"x").decode()
+        good = {"image": picture, "pair": "same", "light": "dim"}
+        self.assertEqual(send(**good).status_code, 404)
+        self.assertEqual(self.page.get("/match-trial").status_code, 404)
+        self.assertEqual(self.page.get("/match-pictures/a.png").status_code, 404)
+        folder = server.MATCH_PICTURES
+        server.app.debug = True
+        try:
+            with tempfile.TemporaryDirectory() as place:
+                server.MATCH_PICTURES = Path(place) / "pictures"
+                self.assertEqual(self.page.get("/match-pictures").json["names"], [])
+                self.assertEqual(send(**good).json["name"], "same-dim-01.png")
+                self.assertEqual(send(**good).json["name"], "same-dim-02.png")
+                self.assertEqual(len(self.page.get("/match-pictures").json["names"]), 2)
+                with self.page.get("/match-pictures/same-dim-01.png") as found:
+                    self.assertEqual(found.data, b"x")
+                for bad in ({"pair": "../x"}, {"light": 5}, {"image": "x"}):
+                    self.assertEqual(send(**{**good, **bad}).status_code, 400)
+                self.assertEqual(self.page.get("/match-pictures/..%2Fapp.py").status_code, 404)
+        finally:
+            server.app.debug = False
+            server.MATCH_PICTURES = folder
 
     def test_file_types(self):
         for name, kind in (

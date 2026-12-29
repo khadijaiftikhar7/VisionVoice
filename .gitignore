@@ -33,6 +33,9 @@ Thumbs.db
 # Models that VisionVoice serves itself
 !static/models/**/*.onnx
 
+# Test pictures saved by /match-trial
+match-pictures/
+
 # Only for the depth trial, see README.md
 static/models/depth_anything_v2_small/
 

@@ -245,6 +245,37 @@
             </section>
 
 
+            <!-- COLOURS: match.js. Runs in the browser and sends nothing. -->
+            <section class="colours" aria-labelledby="coloursTitle">
+
+                <h2 id="coloursTitle">Colours and pairs</h2>
+
+                <div class="colour-controls">
+
+                    <button class="btn" id="matchBtn" type="button"
+                            aria-describedby="matchNote">
+                        <span id="matchLabel">Compare two items</span>
+                    </button>
+
+                    <button class="btn" id="colourBtn" type="button">
+                        What colour is this?
+                    </button>
+
+                </div>
+
+                <p id="matchStatus"></p>
+
+                <p class="note" id="matchNote">
+                    Compares colour and pattern only, not size, length or
+                    material. No picture is sent.
+                    {% if config.DEBUG %}
+                    <a href="{{ url_for('match_trial') }}">Save test pictures</a>
+                    {% endif %}
+                </p>
+
+            </section>
+
+
             <!-- DETECTED OBJECTS -->
             <section class="detected" aria-labelledby="detectedTitle">
 
@@ -412,6 +443,16 @@
                     <li>Read it again</li>
                     <li>Spell that</li>
                     <li>Stop</li>
+                </ul>
+            </div>
+
+            <div>
+                <h3>Colours and pairs</h3>
+                <ul>
+                    <li>Do these match?</li>
+                    <li>Match my socks</li>
+                    <li>Stop matching</li>
+                    <li>What colour is this?</li>
                 </ul>
             </div>
 
@@ -724,6 +765,10 @@
 <script defer src="{{ url_for('static', filename='coach.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='reader.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='colours.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='match.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='commands.js') }}"></script>
 

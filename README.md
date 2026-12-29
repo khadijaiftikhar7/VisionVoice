@@ -37,6 +37,7 @@ The first command tests the page's logic and needs only Node. The second tests t
 - **Gives rough distances.** "Within reach", "about a metre away", "a few steps away" or "far away", never a number. It answers "How far is my bottle?", "What is closest?" and "Which is closer, the bottle or the cup?". It never says that a path is clear.
 - **Asks about other things.** For something it does not know, such as a charger, it can send one picture to Google Gemini. It asks first, unless you change that in Settings.
 - **Reads text aloud.** One picture is sent to Google Gemini, only when asked. It reads English, says which parts are unclear, and says when a date could be read two ways. Pictures and text are not stored.
+- **Compares two items.** Hold up two socks and ask "Do these match?" It compares colour and pattern in the same picture and says "These look like a pair", "Not a match" or "I'm not sure". It also answers "What colour is this?". This runs in the browser and sends nothing.
 - **Describes the scene.** One camera image is sent to Google Gemini, only when asked.
 - **Coaches the camera.** It says when the picture is too dark, too bright, covered, moving or blurred, and which way to move when something is cut off. This runs in the browser and sends nothing.
 
@@ -62,6 +63,14 @@ The app assumes that the camera sees 70 degrees across. To set it for your own c
 - `onnx/model_q4f16.onnx` to `static/models/depth_anything_v2_small/onnx/`
 
 On a laptop with Intel graphics the depth model took about 195 ms for each picture with WebGPU. On the processor alone it takes seconds.
+
+### Matching
+
+`static/colours.js` separates each item from what is behind it, finds up to three main colours and looks for stripes or a pattern. Colours are compared with CIEDE2000. Saying "match" about two different things is the worst mistake, so five pictures in a row must agree, and anything doubtful is "not sure". Black, navy and dark brown are never judged in poor light.
+
+**The limits have not been tuned on real pairs held up to a camera.** A rough check used 42 pieces of clothing cut from photos. None of 420 comparisons of different pieces was called a match. The same piece, moved a little, was called a match less than half the time and mostly "not sure" otherwise.
+
+To tune them, run with `FLASK_DEBUG=1` and open `/match-trial`. It saves pictures in `match-pictures/`, which Git ignores, and shows every answer in a table. Take about ten real pairs and ten near misses, each in bright and dim light. The limits are at the top of `static/colours.js`.
 
 ### Two object detectors
 

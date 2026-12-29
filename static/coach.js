@@ -1488,6 +1488,7 @@
         waitForGoodPicture,
 
         rules: {
+            PICTURE_TIPS,
             measure,
             findPictureProblem,
             getCutOffSides,

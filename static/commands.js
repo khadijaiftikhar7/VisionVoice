@@ -117,6 +117,23 @@
             pattern: /^(?:what is|whats|what can you see) (?:on|to|in|at) (?:my |the )?(left|right|centre|center|middle|top|bottom)$/
         },
 
+        // Matching and colours
+
+        {
+            intent: "match_stop",
+            pattern: /^(?:stop|cancel|end) (?:matching|comparing)$/
+        },
+
+        {
+            intent: "match",
+            pattern: /^(?:(?:do|does|are|is) (?:these|this|they|the|my)(?: two)?(?: (?:socks|shoes|gloves|items|things|clothes))? (?:match|matching|a pair|the same(?: colou?r)?)|(?:match|compare) (?:my |these |the |this )?(?:two |a pair of )?(?:socks|shoes|gloves|items|things|clothes|slippers|colou?rs|these|them)|compare (?:these|them|this)|start matching)$/
+        },
+
+        {
+            intent: "colour",
+            pattern: /^(?:(?:what|which) colou?r (?:is|are) (?:this|that|it|these|those|the .+|my .+)|whats (?:the|this) colou?r(?: of (?:this|that|it|my .+|the .+))?|what is the colou?r(?: of .+)?|name (?:this|the) colou?r)$/
+        },
+
         // These come before "find", which also starts with "where".
 
         {
@@ -851,6 +868,31 @@
                 break;
 
 
+            case "match":
+
+                await window.VisionMatch.start();
+
+                break;
+
+
+            case "match_stop":
+
+                if (window.VisionMatch.isBusy()) {
+                    window.VisionMatch.cancel();
+                } else {
+                    speak("I am not matching anything now.");
+                }
+
+                break;
+
+
+            case "colour":
+
+                await window.VisionMatch.nameColour();
+
+                break;
+
+
             case "beacon_on":
 
                 switchBeacon(true);
@@ -971,6 +1013,7 @@
                     "tell you where I last saw something, what is near it or how far it is, " +
                     "cancel a search, turn the beacon on or off, describe your surroundings, " +
                     "read a label or a letter, tell you an expiry date, " +
+                    "tell you if two things match or what colour something is, " +
                     "list visible objects, change description detail, " +
                     "repeat a description, change accessibility settings, " +
                     "or go to sleep."

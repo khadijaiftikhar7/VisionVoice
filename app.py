@@ -5,8 +5,11 @@ import json
 import base64
 import mimetypes
 import unicodedata
+from pathlib import Path
 
-from flask import Flask, abort, render_template, request, jsonify
+from flask import (
+    Flask, abort, jsonify, render_template, request, send_from_directory
+)
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -69,6 +72,76 @@ def depth_trial():
         abort(404)
 
     return render_template("depth-trial.html")
+
+
+# Test pictures for "Compare two items". They stay on this computer, in a
+# folder that Git ignores, and these pages exist only in development.
+
+MATCH_PICTURES = Path(app.root_path) / "match-pictures"
+
+
+@app.route("/match-trial")
+def match_trial():
+
+    if not app.debug:
+        abort(404)
+
+    return render_template("match-trial.html")
+
+
+@app.route("/match-pictures", methods=["GET", "POST"])
+def match_pictures():
+
+    if not app.debug:
+        abort(404)
+
+    if request.method == "GET":
+        return jsonify({
+            "names": sorted(path.name for path in MATCH_PICTURES.glob("*.png"))
+        })
+
+    try:
+        data = request.get_json()
+
+        image, mime_type = read_image(data)
+
+        if mime_type != "image/png":
+            raise BadRequest("Unsupported image format.")
+
+        # The name is made only from known words and a number.
+
+        if (
+            data.get("pair") not in ("same", "different") or
+            data.get("light") not in ("bright", "dim")
+        ):
+            raise BadRequest("Say if they are a pair, and if it is bright.")
+
+    except (BadRequest, ValueError) as error:
+        return jsonify({"error": str(error)}), 400
+
+    MATCH_PICTURES.mkdir(exist_ok=True)
+
+    kind = f"{data['pair']}-{data['light']}"
+
+    number = 1
+
+    while (MATCH_PICTURES / f"{kind}-{number:02}.png").exists():
+        number += 1
+
+    name = f"{kind}-{number:02}.png"
+
+    (MATCH_PICTURES / name).write_bytes(image)
+
+    return jsonify({"name": name})
+
+
+@app.route("/match-pictures/<name>")
+def match_picture(name):
+
+    if not app.debug:
+        abort(404)
+
+    return send_from_directory(MATCH_PICTURES, name)
 
 
 # ======================================
