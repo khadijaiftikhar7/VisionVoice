@@ -352,6 +352,8 @@
 
     addChoice("cameraTips", "visionvoice-camera-tips", ["on", "off"]);
 
+    addChoice("cameraView", "visionvoice-camera-view", ["level", "down"]);
+
     addChoice("askGemini", "visionvoice-ask-gemini", ["ask", "always", "never"]);
 
 

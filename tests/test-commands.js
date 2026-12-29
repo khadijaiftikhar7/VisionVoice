@@ -159,3 +159,13 @@ check("What colour is this?", "colour");
 check("What color is my shirt?", "colour");
 check("Find my socks", "find", "socks");
 check("Find a match", "find", "match");
+
+
+// Hand guidance
+
+check("Guide my hand to the bottle", "guide", "bottle");
+check("Help me grab my bottle", "guide", "bottle");
+check("Help me reach the cup", "guide", "cup");
+check("Guide my hand", "guide");
+check("Stop guiding", "guide_stop");
+check("Help", "help");

@@ -238,6 +238,11 @@
                     Look again
                 </button>
 
+                <!-- Shown by hand.js once an object is found. -->
+                <button class="btn" id="guideHandBtn" type="button" hidden>
+                    Guide my hand
+                </button>
+
                 <button class="btn" id="cancelFindBtn" type="button" hidden>
                     Cancel search
                 </button>
@@ -443,6 +448,16 @@
                     <li>Read it again</li>
                     <li>Spell that</li>
                     <li>Stop</li>
+                </ul>
+            </div>
+
+            <div>
+                <h3>Hand guidance</h3>
+                <ul>
+                    <li>Guide my hand to the bottle</li>
+                    <li>Help me grab my bottle</li>
+                    <li>Guide my hand</li>
+                    <li>Stop guiding</li>
                 </ul>
             </div>
 
@@ -661,6 +676,29 @@
 
     <fieldset class="settings-group">
 
+        <legend>Camera view</legend>
+
+        <label class="setting-option">
+            <input type="radio" name="cameraView" value="level" checked>
+            Level
+        </label>
+
+        <label class="setting-option">
+            <input type="radio" name="cameraView" value="down">
+            Looking down
+        </label>
+
+        <p class="note">
+            For hand guidance. When the camera looks down at a table, it says
+            "Further away" and "Closer to you" instead of up and down. Phones
+            with a tilt sensor work this out themselves.
+        </p>
+
+    </fieldset>
+
+
+    <fieldset class="settings-group">
+
         <legend>Camera tips</legend>
 
         <label class="setting-option">
@@ -759,6 +797,10 @@
 <script defer src="{{ url_for('static', filename='picker.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='finder.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='hand.js') }}"
+        data-vendor="{{ url_for('static', filename='vendor/') }}"
+        data-models="{{ url_for('static', filename='models/') }}"></script>
 
 <script defer src="{{ url_for('static', filename='locate.js') }}"></script>
 

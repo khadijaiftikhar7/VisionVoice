@@ -108,6 +108,15 @@
     }
 
 
+    // Hand guidance uses the speech and the beacon for itself.
+
+    function isSteeringHand() {
+
+        return window.VisionHand.isSteering();
+
+    }
+
+
     function usesBeacon() {
 
         return document.documentElement.dataset.guidance !== "voice";
@@ -450,9 +459,13 @@
 
         window.VisionMemory.showForSearch(null);
 
+        window.VisionHand.dismiss();
+
         updateBeacon();
 
         updateDirection(null);
+
+        window.VisionHand.updateButton();
 
         setText(
             finderStatus,
@@ -530,7 +543,9 @@
 
             if (missingFrames >= REQUIRED_FRAMES) {
 
-                window.VisionBeacon.lost();
+                if (!isSteeringHand()) {
+                    window.VisionBeacon.lost();
+                }
 
                 const name = activeTarget.name;
 
@@ -570,7 +585,7 @@
 
                     // In "Beacon only" the falling tone says this.
 
-                    if (usesVoice()) {
+                    if (usesVoice() && !isSteeringHand()) {
                         announce(lostMessage);
                     }
 
@@ -588,7 +603,9 @@
 
         // The beacon follows every detection. The words wait for three.
 
-        window.VisionBeacon.update(selectedObject);
+        if (!isSteeringHand()) {
+            window.VisionBeacon.update(selectedObject);
+        }
 
         const range = distance.add(
             window.VisionDistance.estimateNow(selectedObject)
@@ -670,6 +687,8 @@
 
             usesVoice() &&
 
+            !isSteeringHand() &&
+
             !window.VisionBeacon.isExamplePlaying() &&
 
             message !== lastAnnouncement &&
@@ -748,6 +767,19 @@
 
         getTarget() {
             return activeTarget?.labels[0] ?? null;
+        },
+
+        // The whole search, as { name, labels }, or null.
+
+        getSearch() {
+            return activeTarget;
+        },
+
+        // The followed object in the latest result, or null if it was not
+        // in it.
+
+        getObject() {
+            return activeTarget && !missingFrames ? lastSeen : null;
         },
 
         matches: isMatch,

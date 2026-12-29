@@ -516,6 +516,47 @@
 
             });
 
+        drawHand(style, layout);
+
+    }
+
+
+    // During hand guidance: a small square at the hand, and a line from it
+    // to the object.
+
+    function drawHand(style, { scale, offsetX, offsetY }) {
+
+        const marker = window.VisionHand?.getMarker();
+
+        if (!marker) {
+            return;
+        }
+
+        const place = ({ x, y }) =>
+            [x * scale + offsetX, y * scale + offsetY];
+
+        const [handX, handY] = place(marker.hand);
+
+        const size = 16;
+
+        [[style.outline, 8, size + 6], [style.target, 4, size]]
+            .forEach(([color, line, square]) => {
+
+                context.strokeStyle = color;
+                context.fillStyle = color;
+                context.lineWidth = line;
+
+                context.beginPath();
+                context.moveTo(handX, handY);
+                context.lineTo(...place(marker.target));
+                context.stroke();
+
+                context.fillRect(
+                    handX - square / 2, handY - square / 2, square, square
+                );
+
+            });
+
     }
 
 
@@ -883,6 +924,17 @@
             );
 
             redraw();
+
+            // One model after the other, so they never overlap. The rest
+            // is short, because a moving hand needs quick answers.
+
+            if (window.VisionHand?.isActive()) {
+
+                await window.VisionHand.step(video, second);
+
+                pause = secondDetectorInterval;
+
+            }
 
         } catch (error) {
 

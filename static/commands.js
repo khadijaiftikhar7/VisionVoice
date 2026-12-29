@@ -117,6 +117,23 @@
             pattern: /^(?:what is|whats|what can you see) (?:on|to|in|at) (?:my |the )?(left|right|centre|center|middle|top|bottom)$/
         },
 
+        // Hand guidance
+
+        {
+            intent: "guide_stop",
+            pattern: /^(?:stop|cancel|end) (?:guiding(?: my hand)?|hand guidance|the guidance)$/
+        },
+
+        {
+            intent: "guide",
+            pattern: /^(?:(?:guide|lead|move) my hand(?: to (?:my |the |a |an )?(.+))?|(?:start )?hand guidance)$/
+        },
+
+        {
+            intent: "guide",
+            pattern: /^help me (?:to )?(?:grab|reach|reach for|pick up|get|take|touch) (?:my |the |a |an )?(.+)$/
+        },
+
         // Matching and colours
 
         {
@@ -868,6 +885,24 @@
                 break;
 
 
+            case "guide":
+
+                await window.VisionHand.start(parsed.argument);
+
+                break;
+
+
+            case "guide_stop":
+
+                if (window.VisionHand.isActive()) {
+                    window.VisionHand.stop();
+                } else {
+                    speak("I am not guiding your hand now.");
+                }
+
+                break;
+
+
             case "match":
 
                 await window.VisionMatch.start();
@@ -1013,6 +1048,7 @@
                     "tell you where I last saw something, what is near it or how far it is, " +
                     "cancel a search, turn the beacon on or off, describe your surroundings, " +
                     "read a label or a letter, tell you an expiry date, " +
+                    "guide your hand to an object, " +
                     "tell you if two things match or what colour something is, " +
                     "list visible objects, change description detail, " +
                     "repeat a description, change accessibility settings, " +

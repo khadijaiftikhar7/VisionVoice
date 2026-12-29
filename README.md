@@ -35,6 +35,7 @@ The first command tests the page's logic and needs only Node. The second tests t
 - **Uses landmarks.** The first time it finds something, it adds what is nearby: "Right of the laptop." People and pets are never landmarks.
 - **Remembers where things were.** While AR is on, it notes when each kind of object was last seen and what was next to it. Ask "Where did I last see my phone?" It keeps names and times in this browser tab for up to 12 hours, and never pictures. "Forget what you saw" clears them.
 - **Gives rough distances.** "Within reach", "about a metre away", "a few steps away" or "far away", never a number. It answers "How far is my bottle?", "What is closest?" and "Which is closer, the bottle or the cup?". It never says that a path is clear.
+- **Guides your hand.** "Guide my hand to the bottle" leads one hand to the object with words and the beacon, while the camera stays still. It can't tell when the hand touches something. It refuses for knives, scissors, ovens, stoves, toasters, microwaves, kettles and power outlets.
 - **Asks about other things.** For something it does not know, such as a charger, it can send one picture to Google Gemini. It asks first, unless you change that in Settings.
 - **Reads text aloud.** One picture is sent to Google Gemini, only when asked. It reads English, says which parts are unclear, and says when a date could be read two ways. Pictures and text are not stored.
 - **Compares two items.** Hold up two socks and ask "Do these match?" It compares colour and pattern in the same picture and says "These look like a pair", "Not a match" or "I'm not sure". It also answers "What colour is this?". This runs in the browser and sends nothing.
@@ -63,6 +64,14 @@ The app assumes that the camera sees 70 degrees across. To set it for your own c
 - `onnx/model_q4f16.onnx` to `static/models/depth_anything_v2_small/onnx/`
 
 On a laptop with Intel graphics the depth model took about 195 ms for each picture with WebGPU. On the processor alone it takes seconds.
+
+### Hand guidance
+
+`static/hand.js` uses MediaPipe Hands (lite) through TensorFlow.js. It loads the first time it is used, about 4 MB. The hand model and the object detector take turns.
+
+Measured on a laptop with Intel graphics: 32 ms for a hand, 28 ms for objects, and about 6 to 7 updates a second in the app.
+
+A hand hides the object it reaches for. In 630 pictures made by pasting two real hands over 45 objects, the object was still detected in 73% with the hand 6 cm from its middle, 56% at 3 cm and 17% with the hand over it. So the app remembers a hidden object for two seconds, if the hand is near and the camera has not moved. This has not been measured with a real hand in front of a camera.
 
 ### Matching
 
@@ -102,6 +111,7 @@ All settings are kept in the browser.
 | Finder guidance | Voice only, Beacon only, Voice and beacon |
 | Beacon volume | 10% to 100% |
 | Camera direction | Pointing away from me, Pointing at me |
+| Camera view | Level, Looking down |
 | Camera tips | On, Off |
 | Ask Gemini about other objects | Ask me each time, Always, Never |
 
@@ -114,6 +124,8 @@ VisionVoice's own code is under the licence in `LICENSE`. These files come from 
 | `static/vendor/tf.min.js` | TensorFlow.js | Apache 2.0 |
 | `static/vendor/coco-ssd.min.js` | TensorFlow.js models | Apache 2.0 |
 | `static/models/ssdlite_mobilenet_v2/` | TensorFlow.js models | Apache 2.0 |
+| `static/vendor/hand-pose-detection.min.js` | TensorFlow.js models | Apache 2.0 |
+| `static/models/hand_detector_lite/`, `static/models/hand_landmark_lite/` | MediaPipe Hands by Google | Apache 2.0 |
 | `static/vendor/transformers.min.js` | Transformers.js | Apache 2.0 |
 | `static/vendor/ort-wasm-*` | ONNX Runtime Web | MIT |
 | `static/models/dfine_s_obj365/` | D-FINE, converted by onnx-community | Apache 2.0, see below |

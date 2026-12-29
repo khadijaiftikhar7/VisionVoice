@@ -692,7 +692,7 @@ stopBtn.addEventListener("click", () => {
 
 // Each has isBusy(), cancel(), which says so, and dismiss(), which does not.
 
-const TASKS = ["VisionLocate", "VisionReader", "VisionMatch"];
+const TASKS = ["VisionLocate", "VisionReader", "VisionMatch", "VisionHand"];
 
 
 function getActiveTask() {

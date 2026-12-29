@@ -611,6 +611,16 @@
 
         },
 
+        // Silent until the next update, without the sound for "lost".
+
+        pause() {
+
+            if (!example) {
+                silence();
+            }
+
+        },
+
         // From 0 to 1.
 
         setVolume(value) {

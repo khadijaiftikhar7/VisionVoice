@@ -150,6 +150,14 @@ window.VisionSpatial = {
     },
 
 
+    // A point of the picture as the user sees it, such as a fingertip.
+    turnPoint({ x, y }, frameWidth, mirrored) {
+
+        return { x: mirrored ? frameWidth - x : x, y };
+
+    },
+
+
     // Gemini gives [ymin, xmin, ymax, xmax] from 0 to 1000, with y first.
     // This turns it into a detection for processDetections().
     fromGeminiBox([ymin, xmin, ymax, xmax], name, frameWidth, frameHeight) {
