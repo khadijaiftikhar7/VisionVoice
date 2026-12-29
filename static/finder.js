@@ -45,6 +45,10 @@
 
     // What the object is next to. Said once, the first time it is found.
     let settleRelation = null;
+
+    // How far away it is, roughly.
+    let distance = null;
+
     let foundOnce = false;
 
     // Set while a search waits for the camera and AR.
@@ -366,6 +370,7 @@
         lossPending = false;
 
         settleRelation = window.VisionRelations.createSteady();
+        distance = window.VisionDistance.createTracker();
         foundOnce = false;
 
         updateDirection(null);
@@ -583,6 +588,10 @@
 
         window.VisionBeacon.update(selectedObject);
 
+        const range = distance.add(
+            window.VisionDistance.estimateNow(selectedObject)
+        );
+
         const relation = settleRelation(
             window.VisionRelations.describeRelation(selectedObject, objects)
         );
@@ -637,8 +646,12 @@
 
         }
 
+        const reach = range
+            ? `, ${window.VisionDistance.describeBand(range.band)}`
+            : "";
+
         const message =
-            `${capitalize(activeTarget.name)}, ${describe(position)}.`;
+            `${capitalize(activeTarget.name)}, ${describe(position)}${reach}.`;
 
         // "Right of the laptop." It stays on the page, but is said once.
 

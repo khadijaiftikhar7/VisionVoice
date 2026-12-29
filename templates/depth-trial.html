@@ -1,0 +1,95 @@
+{% set page_title = "Depth trial (development only)" %}
+{% set page_description = "Compares two ways to judge distance. For development only." %}
+<!DOCTYPE html>
+<html lang="en" data-page="demo" data-theme="light" data-text-size="standard">
+<head>
+    {% include "_head.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='demo.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='depth-trial.css') }}">
+</head>
+
+<body>
+
+<main id="main">
+
+    <h1>Depth trial</h1>
+
+    <p>
+        Development only. This compares the app's distances, which come from the
+        usual size of an object, with Depth Anything V2 Small. The depth model
+        knows only what is nearer or farther in one picture, never centimetres.
+    </p>
+
+    <ol>
+        <li>Put one object 0.5, 1 and 2 metres from the camera, and measure each time.</li>
+        <li>Put two objects at different distances in the same picture, and measure again.</li>
+        <li>Copy the table into your report.</li>
+    </ol>
+
+    <video id="cameraVideo" autoplay playsinline muted></video>
+
+    <p id="status" role="status">Press Start.</p>
+
+    <button class="btn btn-primary" id="startBtn" type="button">Start</button>
+
+    <form id="trial" hidden>
+
+        <label>Object
+            <select id="firstObject"></select>
+        </label>
+
+        <label>Its real distance
+            <select id="firstDistance">
+                <option value="50">0.5 m</option>
+                <option value="100">1 m</option>
+                <option value="200">2 m</option>
+            </select>
+        </label>
+
+        <label>Second object, if any
+            <select id="secondObject"></select>
+        </label>
+
+        <label>Its real distance
+            <select id="secondDistance">
+                <option value="50">0.5 m</option>
+                <option value="100">1 m</option>
+                <option value="200" selected>2 m</option>
+            </select>
+        </label>
+
+        <button class="btn btn-primary" id="measureBtn">Measure 10 pictures</button>
+
+    </form>
+
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Results">
+        <table id="results">
+            <thead>
+                <tr>
+                    <th>Objects</th>
+                    <th>Seen</th>
+                    <th>Size: right band</th>
+                    <th>Size: usual answer</th>
+                    <th>Size: right order</th>
+                    <th>Depth: right order</th>
+                    <th>Detection time</th>
+                    <th>Depth time</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <button class="btn" id="copyBtn" type="button" disabled>Copy table</button>
+
+</main>
+
+<script defer src="{{ url_for('static', filename='vendor/tf.min.js') }}"></script>
+<script defer src="{{ url_for('static', filename='vendor/coco-ssd.min.js') }}"></script>
+<script defer src="{{ url_for('static', filename='objects.js') }}"></script>
+<script defer src="{{ url_for('static', filename='spatial.js') }}"></script>
+<script defer src="{{ url_for('static', filename='distance.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='depth-trial.js') }}"></script>
+
+</body>
+</html>

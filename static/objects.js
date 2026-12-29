@@ -271,6 +271,59 @@
     const NOT_PLURALS = ["tablets"];
 
 
+    // Real sizes in centimetres: usual, smallest and largest likely. Used
+    // for rough distances. Objects that come in very different sizes, such
+    // as a TV or a bag, are left out on purpose.
+
+    const SIZES = {
+
+        height: {
+            "bottle": [23, 16, 32],
+            "cup": [10, 7, 14],
+            "wine glass": [20, 14, 25],
+            "chair": [85, 75, 105],
+            "refrigerator": [165, 120, 195]
+        },
+
+        longest: {
+            "cell phone": [15, 13, 17],
+            "laptop": [34, 28, 39],
+            "keyboard": [44, 28, 47],
+            "mouse": [11, 9, 13],
+            "book": [22, 17, 30],
+            "scissors": [18, 13, 23],
+            "bowl": [16, 12, 24],
+            "microwave": [48, 42, 56],
+            "banana": [18, 14, 22],
+            "apple": [8, 6, 10],
+            "orange": [8, 6, 10],
+            "plate": [25, 18, 30],
+            "glasses": [14, 12, 16]
+        },
+
+        // Long and thin, so they may lie at any angle.
+
+        length: {
+            "remote": [18, 12, 24],
+            "toothbrush": [19, 15, 21],
+            "fork": [19, 15, 21],
+            "knife": [22, 17, 32],
+            "spoon": [17, 13, 22],
+            "pen": [14, 12, 18]
+        }
+
+    };
+
+    const sizes = new Map(
+        Object.entries(SIZES).flatMap(([kind, objects]) =>
+            Object.entries(objects).map(
+                ([label, [usual, smallest, largest]]) =>
+                    [label, { kind, usual, smallest, largest }]
+            )
+        )
+    );
+
+
     const displayNames = new Map();
 
     const targets = new Map();
@@ -447,6 +500,12 @@
         search,
 
         needsSecond,
+
+        // { kind, usual, smallest, largest } in centimetres, or null.
+
+        getSize(label) {
+            return sizes.get(label) ?? null;
+        },
 
         // Our label for a name the second detector uses, if it has one.
 

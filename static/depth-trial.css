@@ -1,0 +1,58 @@
+/* The development-only depth trial page. */
+
+#main {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    max-width: 70rem;
+    margin: 0 auto;
+    padding: var(--space-4);
+}
+
+#cameraVideo {
+    position: static;
+    width: 100%;
+    max-width: 40rem;
+    height: auto;
+}
+
+#trial {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-3);
+}
+
+#trial[hidden] {
+    display: none;
+}
+
+#trial label {
+    display: grid;
+    gap: var(--space-1);
+}
+
+#trial select {
+    min-height: var(--target);
+    padding: 0 var(--space-2);
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--text);
+    font: inherit;
+}
+
+.table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+#results {
+    border-collapse: collapse;
+}
+
+#results th,
+#results td {
+    padding: var(--space-2);
+    border: 1px solid var(--rule);
+    text-align: left;
+}

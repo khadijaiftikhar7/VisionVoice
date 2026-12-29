@@ -875,7 +875,9 @@
             document.dispatchEvent(
                 new CustomEvent("visionvoice:detections", {
                     detail: {
-                        objects: latestObjects
+                        objects: latestObjects,
+                        width: video.videoWidth,
+                        height: video.videoHeight
                     }
                 })
             );

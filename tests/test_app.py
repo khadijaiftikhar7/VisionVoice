@@ -154,6 +154,15 @@ class ServerTest(unittest.TestCase):
             self.post("/read", {"image": PICTURE}, []).status_code, 500
         )
 
+    def test_depth_trial_is_for_development(self):
+        self.assertEqual(self.page.get("/depth-trial").status_code, 404)
+        self.assertNotIn(b"depth-trial", self.page.get("/demo").data)
+        server.app.debug = True
+        try:
+            self.assertEqual(self.page.get("/depth-trial").status_code, 200)
+        finally:
+            server.app.debug = False
+
     def test_file_types(self):
         for name, kind in (
             ("detector-worker.js", "text/javascript"),

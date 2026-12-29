@@ -116,3 +116,32 @@ check("What is near my laptop?", "near", "laptop");
 check("What is next to the laptop?", "near", "laptop");
 check("What's near the wine glass?", "near", "wine glass");
 check("Forget what you saw", "forget");
+
+
+// Distance
+
+check("How far is my bottle?", "distance", "bottle");
+check("How far away is the chair?", "distance", "chair");
+check("What is closest?", "closest");
+check("What's the closest object?", "closest");
+check("Which is closer, the bottle or the cup?", "closer", "bottle");
+assert.equal(
+    VisionCommands.parse("Which is closer, the bottle or the cup?").second,
+    "cup"
+);
+
+
+// Never answered as if the app could know
+
+[
+    "Is it safe to walk?",
+    "Is it safe?",
+    "Is the path clear?",
+    "Can I cross the road?",
+    "Are there any stairs?",
+    "Is there a step in front of me?",
+    "Is there anything in my way?",
+    "Is anything ahead?"
+].forEach(text => check(text, "unsafe"));
+
+check("What is in front of me?", "describe");

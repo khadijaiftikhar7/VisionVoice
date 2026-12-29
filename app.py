@@ -6,7 +6,7 @@ import base64
 import mimetypes
 import unicodedata
 
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, abort, render_template, request, jsonify
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -58,6 +58,17 @@ def home():
 @app.route("/demo")
 def demo():
     return render_template("demo.html")
+
+
+# Compares two ways to judge distance. The page exists only in development.
+
+@app.route("/depth-trial")
+def depth_trial():
+
+    if not app.debug:
+        abort(404)
+
+    return render_template("depth-trial.html")
 
 
 # ======================================

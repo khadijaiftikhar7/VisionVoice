@@ -79,6 +79,29 @@
             pattern: /^am i in (?:the )?(?:frame|picture|view)$/
         },
 
+        // Questions the camera can't answer. This comes early, so nothing
+        // else can answer them by mistake.
+
+        {
+            intent: "unsafe",
+            pattern: /^(?:(?:is it|am i|is this) (?:safe|ok|okay)(?: (?:to |for me to )?(?:walk|go|cross|move|step).*)?|is (?:the |my |this )?(?:path|way|road|street|floor|pavement|route) (?:clear|safe|free).*|can i (?:walk|cross|go|step|move)\b.*|(?:is|are) there (?:any |a )?(?:stairs?|steps?|holes?|traffic|cars?|obstacles?|anything (?:ahead|in my way|in front of me))\b.*|is (?:anything|something) (?:ahead|in my way|in front of me))$/
+        },
+
+        {
+            intent: "distance",
+            pattern: /^how (?:far|close|near)(?: away)? (?:is|are) (?:my |the |a |an )?(.+?)(?: away| from me)?$/
+        },
+
+        {
+            intent: "closest",
+            pattern: /^(?:what|whats|which)(?: (?:object|thing|one))?(?: is)?(?: the)? (?:closest|nearest)(?: (?:object|thing))?(?: to me)?$/
+        },
+
+        {
+            intent: "closer",
+            pattern: /^(?:which|what)(?: one)? is (?:closer|nearer)(?: to me)? (?:my |the |a |an )?(.+) or (?:my |the |a |an )?(.+)$/
+        },
+
         {
             intent: "describe",
             pattern: /^(describe( my| the)? surroundings|describe( the| this)? scene|describe what you see|what is in front of me|whats in front of me|tell me what you see|describe my environment)$/
@@ -276,6 +299,8 @@
 
                     argument: match[1] || null,
 
+                    second: match[2] || null,
+
                     original: text
 
                 };
@@ -310,13 +335,20 @@
     }
 
 
-    async function describeNear(spokenName) {
+    // Answers a question about objects that are in view now. Says why if
+    // one of them can't be seen.
 
-        const target = window.VisionObjects.resolve(spokenName);
+    async function askAbout(spokenNames, answer) {
 
-        if (!target) {
+        const targets = spokenNames.map(window.VisionObjects.resolve);
 
-            speak(window.VisionObjects.describeUnsupported(spokenName));
+        const unknown = targets.indexOf(null);
+
+        if (unknown >= 0) {
+
+            speak(
+                window.VisionObjects.describeUnsupported(spokenNames[unknown])
+            );
 
             return;
 
@@ -328,13 +360,15 @@
             return;
         }
 
-        const object = objects.find(
+        const found = targets.map(target => objects.find(
             object => target.labels.includes(object.label)
-        );
+        ));
 
-        if (object) {
+        const target = targets.find((_, index) => !found[index]);
 
-            speak(window.VisionRelations.describeNearby(object, objects));
+        if (!target) {
+
+            speak(answer(found, objects));
 
         } else if (window.VisionObjects.needsSecond(target.labels)) {
 
@@ -762,7 +796,50 @@
 
             case "near":
 
-                await describeNear(parsed.argument);
+                await askAbout([parsed.argument], ([object], objects) =>
+                    window.VisionRelations.describeNearby(object, objects)
+                );
+
+                break;
+
+
+            case "distance":
+
+                await askAbout([parsed.argument], ([object]) =>
+                    window.VisionDistance.describeDistance(object)
+                );
+
+                break;
+
+
+            case "closer":
+
+                await askAbout([parsed.argument, parsed.second], found =>
+                    window.VisionDistance.describeCloser(...found)
+                );
+
+                break;
+
+
+            case "closest": {
+
+                const objects = await getLiveObjects();
+
+                if (objects) {
+                    speak(window.VisionDistance.describeClosest(objects));
+                }
+
+                break;
+
+            }
+
+
+            case "unsafe":
+
+                speak(
+                    "I can't tell you that. Please use your cane, guide dog " +
+                    "or another person."
+                );
 
                 break;
 
@@ -891,7 +968,7 @@
                     "enable or disable object detection, " +
                     "find an object such as a bottle, phone or keys, " +
                     "tell you what I can find, " +
-                    "tell you where I last saw something or what is near it, " +
+                    "tell you where I last saw something, what is near it or how far it is, " +
                     "cancel a search, turn the beacon on or off, describe your surroundings, " +
                     "read a label or a letter, tell you an expiry date, " +
                     "list visible objects, change description detail, " +

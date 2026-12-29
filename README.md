@@ -34,6 +34,7 @@ The first command tests the page's logic and needs only Node. The second tests t
 - **Finds objects.** It looks for 113 kinds of everyday object, says where each one is, and can lead you to it with an audio beacon. Detection runs in the browser.
 - **Uses landmarks.** The first time it finds something, it adds what is nearby: "Right of the laptop." People and pets are never landmarks.
 - **Remembers where things were.** While AR is on, it notes when each kind of object was last seen and what was next to it. Ask "Where did I last see my phone?" It keeps names and times in this browser tab for up to 12 hours, and never pictures. "Forget what you saw" clears them.
+- **Gives rough distances.** "Within reach", "about a metre away", "a few steps away" or "far away", never a number. It answers "How far is my bottle?", "What is closest?" and "Which is closer, the bottle or the cup?". It never says that a path is clear.
 - **Asks about other things.** For something it does not know, such as a charger, it can send one picture to Google Gemini. It asks first, unless you change that in Settings.
 - **Reads text aloud.** One picture is sent to Google Gemini, only when asked. It reads English, says which parts are unclear, and says when a date could be read two ways. Pictures and text are not stored.
 - **Describes the scene.** One camera image is sent to Google Gemini, only when asked.
@@ -48,6 +49,19 @@ Ask at any time with "Check my camera", "Is the picture okay?" or "Am I in the f
 The advice depends on the **Camera direction** setting. If the camera points away, it says which way to move the camera. If it points at you, it says which way to move yourself or the object.
 
 The light and blur limits are at the top of `static/coach.js`. They are estimates and have not been tuned on many cameras.
+
+### Rough distances
+
+A distance is worked out from an object's usual size and how large it looks. The sizes are in `static/objects.js`. Objects that come in very different sizes, such as a TV or a bag, get no distance, and neither does anything cut off by the edge of the picture.
+
+The app assumes that the camera sees 70 degrees across. To set it for your own camera, run with `FLASK_DEBUG=1`, put a bottle or a cup one metre away, type its real height under the camera and press Calibrate.
+
+**Depth trial, for development only.** With `FLASK_DEBUG=1`, `/depth-trial` compares these distances with Depth Anything V2 Small (Apache 2.0) and fills in a table. The main app does not use that model. It is 19 MB and is not in Git. Download two files from [onnx-community/depth-anything-v2-small](https://huggingface.co/onnx-community/depth-anything-v2-small):
+
+- `config.json` to `static/models/depth_anything_v2_small/`
+- `onnx/model_q4f16.onnx` to `static/models/depth_anything_v2_small/onnx/`
+
+On a laptop with Intel graphics the depth model took about 195 ms for each picture with WebGPU. On the processor alone it takes seconds.
 
 ### Two object detectors
 
