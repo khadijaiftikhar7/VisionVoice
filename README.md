@@ -17,6 +17,12 @@ Scene descriptions need a Gemini API key. Put `GEMINI_API_KEY=your-key` in a fil
 
 Set `FLASK_DEBUG=1` during development. The demo page then also shows the detection speed and the camera coach's readings.
 
+The Gemini features use `gemini-3.5-flash-lite` first, with fallbacks. Set `GEMINI_MODEL` in `.env` to try another first.
+
+## Not yet tried on real things
+
+Questions, your own things, money, Urdu and aiming were tested with drawn pictures and a simulated microphone. Before relying on them, try real banknotes of every value, real belongings that look alike, Urdu speech from several people, and real letters and boxes.
+
 ## Test it
 
 ```
@@ -40,6 +46,11 @@ The first command tests the page's logic and needs only Node. The second tests t
 - **Reads text aloud.** One picture is sent to Google Gemini, only when asked. It reads English, says which parts are unclear, and says when a date could be read two ways. Pictures and text are not stored.
 - **Tells items apart.** Hold up two socks and say "Compare" or "Which is which?" One picture goes to Google Gemini, which says what is on your left and right and whether they match. Without Gemini, a rougher check runs in the browser. "What colour is this?" runs in the browser and sends nothing.
 - **Works without sight.** The first press starts the camera and voice. No wake phrase is needed until you say "go to sleep". Large buttons have keys: Space talk, R read, C compare, K colour, D describe, F find, Escape stop. Short tones and vibration show that it is listening or working.
+- **Answers your questions.** Say "Ask" and a question, press A, or type it. Follow-up questions use the same picture until the view changes. Its job is the things no fixed command covers, such as "What is the total on this bill?".
+- **Knows your own things.** "Remember this as my wallet" takes three small pictures and reads back what it saw. Later, "Find my wallet" looks for that exact one, and "Is this my wallet?" checks what you hold. "Forget my wallet" removes it. The pictures stay in this browser, and are sent to Gemini only to learn, find or check.
+- **Reads Pakistani money.** "Money" says which rupee notes you hold, "Add" counts them and "Total" says the sum. Two readings must agree before a value is spoken, and each reading is counted once. It cannot tell whether a note is genuine.
+- **Speaks Urdu.** "Speak Urdu" or the button at the top switches. Commands are heard in Urdu (پڑھو، پیسے، سوال، مدد) and replies are translated. Speaking Urdu needs a browser with an Urdu voice, such as Microsoft Edge or Chrome on Android; elsewhere it keeps speaking English and says so.
+- **Aims the camera for you.** When reading, it says which way to move until the writing is whole and still, then takes the picture itself. It gives up after 14 seconds and takes it anyway. "Take it now" skips. This runs in the browser.
 - **Describes the scene.** One camera image is sent to Google Gemini, only when asked.
 - **Coaches the camera.** It says when the picture is too dark, too bright, covered, moving or blurred, and which way to move when something is cut off. This runs in the browser and sends nothing.
 

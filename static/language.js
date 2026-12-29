@@ -17,11 +17,12 @@
 
     // Said often, so they are ready without waiting or the internet.
     const PHRASES = {
-        ["VisionVoice is ready. Say read, compare, colour, describe, or " +
-        "find and a name. Press Space to talk or to stop me."]:
-            "وژن وائس تیار ہے۔ کہیں: پڑھو، موازنہ، رنگ، منظر، پیسے، " +
-            "یا کسی چیز کا نام لے کر ڈھونڈو۔ بولنے یا مجھے روکنے کے لیے " +
-            "اسپیس دبائیں۔",
+        ["VisionVoice is ready. Say read, money, ask, compare, colour, " +
+        "describe, or find and a name. Say help to hear more. Press Space " +
+        "to talk or to stop me."]:
+            "وژن وائس تیار ہے۔ کہیں: پڑھو، پیسے، سوال، موازنہ، رنگ، منظر، " +
+            "یا کسی چیز کا نام لے کر ڈھونڈو۔ مزید سننے کے لیے مدد کہیں۔ " +
+            "بولنے یا مجھے روکنے کے لیے اسپیس دبائیں۔",
         ["Say read, to hear text. Compare, to know which item is which. " +
         "Colour. Describe. Or find, and a name, such as find my bottle. " +
         "Ask, then any question about what is in front of you. Money, for " +
