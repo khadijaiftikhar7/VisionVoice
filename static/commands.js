@@ -477,10 +477,47 @@
         let command = normalize(text);
 
         command = command
-            .replace(/^please\s+/, "")
+            .replace(/^(?:(?:please|could you|would you|can you|will you|kindly)\s+)+/, "")
             .replace(/\s+please$/, "")
             .replace(/^could you\s+/, "")
             .replace(/^can you\s+(?=start|stop|open|close|enable|disable|describe|find|locate)/, "");
+
+        // Flexible remembered-object commands
+const personalResult = (intent, argument = null) => ({
+    intent,
+    argument,
+    second: null,
+    original: text
+});
+
+// List remembered objects
+if (
+    /\b(what|which|list|tell|show|name)\b/.test(command) &&
+    /\b(remember|remembered|learned|learnt|saved|taught|memorized|memorised)\b/.test(command) &&
+    !/\b(where|location|position)\b/.test(command)
+) {
+    return personalResult("my_things");
+}
+
+// Forget all remembered objects
+if (
+    /^(?:forget|delete|remove|clear|erase) (?:all|everything)\b/.test(command) &&
+    !/\b(sightings|history|money|total)\b/.test(command)
+) {
+    return personalResult("forget_all_things");
+}
+
+// Forget a specific remembered object
+const forgetMatch = command.match(
+    /^(?:forget|delete|remove|unlearn) (?:about )?(?:(?:my|the|remembered|saved) )?(.+)$/
+);
+
+if (
+    forgetMatch &&
+    window.VisionMine?.has(forgetMatch[1])
+) {
+    return personalResult("forget_thing", forgetMatch[1]);
+}
 
         for (const rule of rules) {
 
@@ -504,6 +541,27 @@
 
         }
 
+        // Conservative natural-language fallback. Existing exact rules win.
+        const result = (intent, argument = null) => ({intent, argument, second: null, original: text});
+        const moneyContext = window.VisionMoney?.hasTotal?.();
+        if (/^(?:what(?: is|s)?|tell me|give me|show me|how much|how many|whats)\b/.test(command) &&
+            /\b(total|balance|sum|amount counted|counted so far)\b/.test(command) &&
+            !/\b(price|cost|calories|distance|time|people|objects|bottles|cups|socks|items)\b/.test(command)) return result("money_total");
+        if (/^(?:how much|how many)\b.*\b(money|cash|rupees|pkr)\b.*\b(have i|do i|we|counted|added|so far|altogether|in total)\b/.test(command) ||
+            /^how much (?:have (?:i|we) (?:counted|added)|did (?:i|we) count)(?: so far)?$/.test(command)) return result("money_total");
+        if (moneyContext && /^(?:how much now|how much so far|how much altogether|what does that add up to|repeat the total)$/.test(command)) return result("money_total");
+        if (/^(?:مجھے )?(?:کل رقم|ٹوٹل|کل پیسے)(?: بتاؤ| بتائیں| کتنے ہیں| کتنی ہے)?$/.test(command)) return result("money_total");
+        if (/^add (?:this|that|it|the last (?:note|amount))(?: (?:too|as well))?(?: to (?:my|our|the) (?:total|balance))?$/.test(command)) return result("money_add");
+        if (/^(?:count|count up|add up) (?:all )?(?:these|those|my|the|this) (?:money|notes|cash|rupees)$/.test(command)) return result("money_count");
+        if (/^(?:never mind|cancel|stop looking|end the search|cancel finding)$/.test(command)) return result("stop");
+        if (/^(?:help me (?:to )?(?:find|locate|look for)|i (?:want|need) to find|im looking for) (?:my |the |a |an )?(.+)$/.test(command)) return result("find", command.match(/^(?:help me (?:to )?(?:find|locate|look for)|i (?:want|need) to find|im looking for) (?:my |the |a |an )?(.+)$/)[1]);
+        if (/^(?:what(?: is|s)? around me|describe (?:my |the |this )?(?:room|area|environment)|what do you see|tell me about my surroundings)$/.test(command)) return result("describe");
+        if (/^(?:read (?:this|that|it) (?:out loud|aloud|for me)|tell me what(?: is|s) written (?:here|on this)|what(?: is|s) written (?:here|on this))$/.test(command)) return result("read");
+        if (/^(?:are (?:these|they) (?:identical|the same)|do (?:these|they) look (?:alike|the same)|whats the difference between (?:these|them))$/.test(command)) return result("match");
+        if (/^(?:tell me (?:its|the) colou?r|identify (?:this|the) colou?r)$/.test(command)) return result("colour");
+        if (/^(?:turn|switch) (?:the |my )?camera (?:off|on)$/.test(command)) return result(command.endsWith("off") ? "camera_off" : "camera_on");
+        if (/^(?:make (?:the )?text (?:larger|bigger)|enlarge (?:the )?text)$/.test(command)) return result("text_large");
+        if (/^(?:make (?:the )?text (?:smaller)|shrink (?:the )?text)$/.test(command)) return result("text_small");
         return null;
 
     }
@@ -880,11 +938,17 @@
                 break;
 
 
-            case "forget_thing":
+            case "forget_all_things":
 
-                window.VisionMine.forget(parsed.argument);
+    window.VisionMine.forgetAll();
 
-                break;
+    break;
+
+case "forget_thing":
+
+    window.VisionMine.forget(parsed.argument);
+
+    break;
 
 
             case "which_thing":
@@ -1014,15 +1078,21 @@
                 break;
 
 
-            case "cancel_search":
+            case "cancel_search": {
 
-                if (window.VisionLocate.isBusy()) {
-                    window.VisionLocate.cancel();
-                } else {
-                    window.VisionFinder?.stop();
-                }
+    const activeTask = window.VisionApp.getActiveTask();
 
-                break;
+    if (activeTask) {
+        activeTask.cancel();
+    } else if (window.VisionFinder?.isSearching()) {
+        window.VisionFinder.stop(false);
+        speak("Okay, I stopped searching.");
+    } else {
+        speak("There is no active search.");
+    }
+
+    break;
+}
 
 
             case "describe":

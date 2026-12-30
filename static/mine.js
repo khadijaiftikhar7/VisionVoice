@@ -155,22 +155,53 @@
         );
 
     }
+function forgetAll() {
 
-
-    function forget(spoken) {
-
-        const thing = find(spoken);
-
-        if (!thing) {
-            speak(`I don't know your ${cleanName(spoken) || "thing"}.`);
-            return;
-        }
-
-        save(things.filter(other => other !== thing));
-
-        speak(`I have forgotten your ${thing.name}.`);
-
+    if (!things.length) {
+        speak("You have not taught me any objects yet.");
+        return;
     }
+
+    task.dismiss();
+
+    const count = things.length;
+
+    if (!save([])) {
+        speak("I could not remove your remembered objects.");
+        return;
+    }
+
+    lastSearch = null;
+
+    speak(
+        `I have forgotten all ${count} of your remembered objects.`
+    );
+}
+
+   function forget(spoken) {
+
+    const thing = find(spoken);
+
+    if (!thing) {
+        speak(
+            `I don't remember your ${cleanName(spoken) || "object"}.`
+        );
+        return;
+    }
+
+    task.dismiss();
+
+    if (!save(things.filter(other => other !== thing))) {
+        speak(`I could not forget your ${thing.name}.`);
+        return;
+    }
+
+    if (lastSearch === thing.name) {
+        lastSearch = null;
+    }
+
+    speak(`I have forgotten your ${thing.name}.`);
+}
 
 
     // ======================================
@@ -442,7 +473,9 @@
 
         forget,
 
-        tellThings,
+forgetAll,
+
+tellThings,
 
         cleanName,
 

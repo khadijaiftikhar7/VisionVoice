@@ -233,3 +233,20 @@ check("اگلا", "read_next");
 
 check("Take it now", "take_now");
 check("Take the picture", "take_now");
+
+// Natural phrasing regression tests.
+for (const text of ["What is the total amount now?", "How much money do I have?", "How much have I counted so far?", "Tell me my total balance", "How much did we count?", "Could you please tell me the total in rupees?", "کل رقم بتائیں"]) check(text, "money_total");
+check("Add that too", "money_add");
+check("Count all these notes", "money_count");
+check("Help me find my watch", "find", "watch");
+check("I'm looking for my socks", "find", "socks");
+check("What is around me?", "describe");
+check("Tell me what's written here", "read");
+check("Do they look alike?", "match");
+check("Tell me its color", "colour");
+check("Turn the camera off", "camera_off");
+check("Never mind", "stop");
+check("What is the total price?", null);
+check("Can I cross the road?", "unsafe");
+const contextual = load({VisionMoney:{hasTotal:()=>true}}, "commands.js").VisionCommands;
+assert.equal(contextual.parse("How much now?").intent, "money_total");
