@@ -51,6 +51,7 @@ The first command tests the page's logic and needs only Node. The second tests t
 - **Reads Pakistani money.** "Money" says which rupee notes you hold, "Add" counts them and "Total" says the sum. Two readings must agree before a value is spoken, and each reading is counted once. It cannot tell whether a note is genuine.
 - **Speaks Urdu.** "Speak Urdu" or the button at the top switches. Commands are heard in Urdu (پڑھو، پیسے، سوال، مدد) and replies are translated. Speaking Urdu needs a browser with an Urdu voice, such as Microsoft Edge or Chrome on Android; elsewhere it keeps speaking English and says so.
 - **Aims the camera for you.** When reading, it says which way to move until the writing is whole and still, then takes the picture itself. It gives up after 14 seconds and takes it anyway. "Take it now" skips. This runs in the browser.
+- **Guides you to an object.** "Find my phone" gives spoken orders such as "Go left" or "It's on your right", repeated until it is straight ahead. The browser's own detector answers at once; whenever it sees nothing, Gemini looks at a picture every couple of seconds. It can be turned off in Settings.
 - **Describes the scene.** One camera image is sent to Google Gemini, only when asked.
 - **Coaches the camera.** It says when the picture is too dark, too bright, covered, moving or blurred, and which way to move when something is cut off. This runs in the browser and sends nothing.
 

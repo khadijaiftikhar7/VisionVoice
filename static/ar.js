@@ -39,6 +39,8 @@
 
     const detectionInterval = 300;
 
+    const SEARCH_THRESHOLD = 0.35;
+
     // The second detector takes longer, so it rests for less.
     const secondDetectorInterval = 60;
 
@@ -871,9 +873,15 @@
                 pause = secondDetectorInterval;
             }
 
+            // A lower bar for what is being looked for, which the small
+            // model is rarely sure about.
+
+            const searching = !!window.VisionFinder?.getSearch();
+
             const threshold = second
                 ? window.VisionMoreObjects.threshold
-                : window.VisionSpatial.confidenceThreshold;
+                : searching ? SEARCH_THRESHOLD
+                    : window.VisionSpatial.confidenceThreshold;
 
             const predictions = second
                 ? await window.VisionMoreObjects.detect(video)
@@ -891,6 +899,11 @@
                     video.videoWidth,
                     video.videoHeight,
                     { mirrored: isMirrored(), threshold }
+                ).filter(object =>
+                    second || !searching ||
+                    window.VisionFinder.matches(object) ||
+                    object.confidence >=
+                        window.VisionSpatial.confidenceThreshold * 100
                 );
 
             answer({

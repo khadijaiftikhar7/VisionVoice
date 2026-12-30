@@ -82,7 +82,7 @@
     // never silent.
 
     const WAITS =
-        /^\/(read|describe|compare|locate|ask|learn|find-mine|which|money)$/;
+        /^\/(read|describe|compare|locate|ask|learn|find-mine|which|money|colour)$/;
 
     const send = window.fetch.bind(window);
 

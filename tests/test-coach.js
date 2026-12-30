@@ -163,10 +163,10 @@ assert.deepEqual(
 // Pointing away: move the camera towards the missing part.
 
 const AWAY = {
-    left: "Move the camera left.",
-    right: "Move the camera right.",
-    top: "Move the camera up.",
-    bottom: "Move the camera down.",
+    left: "Move your phone left.",
+    right: "Move your phone right.",
+    top: "Move your phone up.",
+    bottom: "Move your phone down.",
     corner: "Move back a little. The bottle is too close.",
     wide: "Move back a little. The bottle is too close.",
     middle: null,
@@ -181,10 +181,10 @@ const AT_USER = {
     right: "Move the bottle to your right.",
     top: "Move the bottle down a little.",
     bottom: "Move the bottle up a little.",
-    corner: "Move the bottle away from the camera a little. It's too close.",
-    wide: "Move the bottle away from the camera a little. It's too close.",
+    corner: "Bring the bottle a little towards you. It's too close to the screen.",
+    wide: "Bring the bottle a little towards you. It's too close to the screen.",
     middle: null,
-    small: "Move the bottle closer to the camera."
+    small: "Move the bottle closer to the screen."
 };
 
 Object.keys(AWAY).forEach(place => {
@@ -230,7 +230,7 @@ Object.entries(PERSON).forEach(([place, words]) =>
     assert.equal(advice("user", null, ["person", place]), words, place)
 );
 
-const NO_PERSON = "I can't see you yet. Come in front of the camera.";
+const NO_PERSON = "I can't see you yet. Come in front of the screen.";
 
 assert.equal(advice("user", null), NO_PERSON);
 assert.equal(advice("user", null, ["chair", "middle"]), NO_PERSON);
@@ -255,7 +255,7 @@ assert.equal(
 );
 assert.equal(
     advice("environment", bottleTarget, ["bottle", "left"], ["cup", "middle"]),
-    "Move the camera left."
+    "Move your phone left."
 );
 
 
@@ -276,13 +276,11 @@ const start = (facing, pictureProblem, ...things) => {
 
 };
 
+// Only what stops everything from working is said unasked.
+
 assert.equal(
     start("environment", null, ["bottle", "middle"], ["laptop", "small"]),
-    "Camera on. I can see a bottle and a laptop."
-);
-assert.equal(
-    start("environment", null),
-    "Camera on. I can't see any objects yet. Turn slowly, or move back a little."
+    "Camera on."
 );
 assert.equal(
     start("environment", "dark"),
@@ -292,38 +290,8 @@ assert.equal(
     start("environment", "covered"),
     "Camera on, but the camera may be covered."
 );
-assert.equal(start("environment", "moving"), "Camera on. Hold still.");
-assert.equal(
-    start("environment", null, ["bottle", "left"]),
-    "Camera on. I can see a bottle. Move the camera left."
-);
-assert.equal(
-    start("user", null),
-    `Camera on. ${NO_PERSON}`
-);
-assert.equal(
-    start("user", null, ["chair", "middle"]),
-    `Camera on. I can see a chair, but ${NO_PERSON}`
-);
-assert.equal(
-    start("user", null, ["bottle", "middle"], ["person", "person"]),
-    "Camera on. I can see you and a bottle."
-);
-assert.equal(
-    start(
-        "environment", null,
-        ["cup", "middle"], ["cup", "small"], ["book", "small"],
-        ["scissors", "small"], ["apple", "small"]
-    ),
-    "Camera on. I can see a cup, a book, scissors and other things."
-);
-
-// The detector is still loading.
-
-assert.match(
-    describeStart({ problem: null, objects: null, facing: "user", tip: null }),
-    /^Camera on\. The picture is clear, but I can't check for objects yet\.$/
-);
+assert.equal(start("environment", "moving"), "Camera on.");
+assert.equal(start("user", null), "Camera on.");
 
 
 // "Check my camera"

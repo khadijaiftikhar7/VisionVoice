@@ -86,9 +86,7 @@ let isSpeaking = false;
     const COMMAND_TIMEOUT = 12000;
 
     const WELCOME =
-        "VisionVoice is ready. Say read, money, ask, compare, colour, " +
-        "describe, or find and a name. Say help to hear more. Press Space " +
-        "to talk or to stop me.";
+        "VisionVoice ready.";
 
     // These run as soon as they are heard, without waiting for the browser
     // to decide that the sentence has ended.

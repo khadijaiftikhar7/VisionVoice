@@ -117,8 +117,8 @@ assert.equal(tracker.add(at(50)), null);
 
 assert.equal(describeBand("near", "environment"), "within reach");
 assert.equal(describeBand("metre", "environment"), "about a metre away");
-assert.equal(describeBand("near", "user"), "close to the camera");
-assert.equal(describeBand("metre", "user"), "about a metre from the camera");
+assert.equal(describeBand("near", "user"), "close to the screen");
+assert.equal(describeBand("metre", "user"), "about a metre from the screen");
 
 
 // Which is closer, or not sure
@@ -168,7 +168,7 @@ assert.equal(
 root.dataset.cameraFacing = "user";
 assert.equal(
     VisionDistance.describeDistance(find(view, "bottle")),
-    "The bottle is close to the camera, lower left."
+    "The bottle is close to the screen, lower left."
 );
 root.dataset.cameraFacing = "environment";
 

@@ -95,84 +95,6 @@
     </section>
 
 
-    <!-- MAIN ACTIONS: large, few, and each with a key. -->
-    <section class="actions" aria-labelledby="actionsTitle">
-
-        <h2 class="visually-hidden" id="actionsTitle">Main actions</h2>
-
-        <div class="action-grid">
-
-            <button class="btn btn-primary" id="talkBtn" type="button" aria-keyshortcuts="Space">
-                <svg class="icon" aria-hidden="true"><use href="#icon-mic"></use></svg>
-                <span>Talk</span><kbd aria-hidden="true">Space</kbd>
-            </button>
-
-            <button class="btn" id="readBtn" type="button" aria-keyshortcuts="R">
-                <svg class="icon" aria-hidden="true"><use href="#icon-text"></use></svg>
-                <span id="readLabel">Read text</span><kbd aria-hidden="true">R</kbd>
-            </button>
-
-            <button class="btn" id="matchBtn" type="button" aria-keyshortcuts="C">
-                <span id="matchLabel">Compare items</span><kbd aria-hidden="true">C</kbd>
-            </button>
-
-            <button class="btn" id="colourBtn" type="button" aria-keyshortcuts="K">
-                <span>What colour?</span><kbd aria-hidden="true">K</kbd>
-            </button>
-
-            <button class="btn" id="describeBtn" type="button" aria-keyshortcuts="D" disabled>
-                <svg class="icon" aria-hidden="true"><use href="#icon-volume"></use></svg>
-                <span>Describe</span><kbd aria-hidden="true">D</kbd>
-            </button>
-
-            <button class="btn" id="cancelAnalysisBtn" type="button" hidden>
-                <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
-                <span>Cancel</span>
-            </button>
-
-            <button class="btn" id="askBtn" type="button" aria-keyshortcuts="A">
-                <span>Ask a question</span><kbd aria-hidden="true">A</kbd>
-            </button>
-
-            <button class="btn" id="moneyBtn" type="button" aria-keyshortcuts="M">
-                <span>Money</span><kbd aria-hidden="true">M</kbd>
-            </button>
-
-            <button class="btn" id="rememberBtn" type="button" aria-keyshortcuts="T">
-                <span>Remember this</span><kbd aria-hidden="true">T</kbd>
-            </button>
-
-            <button class="btn" id="findAskBtn" type="button" aria-keyshortcuts="F">
-                <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
-                <span>Find something</span><kbd aria-hidden="true">F</kbd>
-            </button>
-
-            <button class="btn" id="stopAllBtn" type="button" aria-keyshortcuts="Escape">
-                <svg class="icon" aria-hidden="true"><use href="#icon-stop"></use></svg>
-                <span>Stop</span><kbd aria-hidden="true">Esc</kbd>
-            </button>
-
-        </div>
-
-        <p id="matchStatus" dir="auto"></p>
-
-        <form class="ask-form" id="askForm">
-            <label for="askText">Or type a question about what the camera sees</label>
-            <input type="text" id="askText" maxlength="300" autocomplete="off">
-            <button class="btn" type="submit">Ask</button>
-        </form>
-
-        <p id="askAnswer" dir="auto"></p>
-
-        <p class="note" id="describeNote">
-            Read text, Compare, Describe and Ask send a camera picture to
-            Google Gemini. Don't show bank cards, PINs or passwords.
-            {% if config.DEBUG %}<a href="{{ url_for('match_trial') }}">Save test pictures</a>{% endif %}
-        </p>
-
-    </section>
-
-
     <div class="workspace" id="workspace">
 
         <!-- CAMERA -->
@@ -221,6 +143,83 @@
                 </button>
 
             </div>
+
+        <!-- MAIN ACTIONS: large, few, and each with a key. -->
+        <section class="actions" aria-labelledby="actionsTitle">
+
+            <h2 class="visually-hidden" id="actionsTitle">Main actions</h2>
+
+            <div class="action-grid">
+
+                <button class="btn btn-primary" id="talkBtn" type="button" aria-keyshortcuts="Space">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-mic"></use></svg>
+                    <span>Talk</span><kbd aria-hidden="true">Space</kbd>
+                </button>
+
+                <button class="btn" id="readBtn" type="button" aria-keyshortcuts="R">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-text"></use></svg>
+                    <span id="readLabel">Read text</span><kbd aria-hidden="true">R</kbd>
+                </button>
+
+                <button class="btn" id="matchBtn" type="button" aria-keyshortcuts="C">
+                    <span id="matchLabel">Compare items</span><kbd aria-hidden="true">C</kbd>
+                </button>
+
+                <button class="btn" id="colourBtn" type="button" aria-keyshortcuts="K">
+                    <span>What colour?</span><kbd aria-hidden="true">K</kbd>
+                </button>
+
+                <button class="btn" id="describeBtn" type="button" aria-keyshortcuts="D" disabled>
+                    <svg class="icon" aria-hidden="true"><use href="#icon-volume"></use></svg>
+                    <span>Describe</span><kbd aria-hidden="true">D</kbd>
+                </button>
+
+                <button class="btn" id="cancelAnalysisBtn" type="button" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+                    <span>Cancel</span>
+                </button>
+
+                <button class="btn" id="askBtn" type="button" aria-keyshortcuts="A">
+                    <span>Ask a question</span><kbd aria-hidden="true">A</kbd>
+                </button>
+
+                <button class="btn" id="moneyBtn" type="button" aria-keyshortcuts="M">
+                    <span>Money</span><kbd aria-hidden="true">M</kbd>
+                </button>
+
+                <button class="btn" id="rememberBtn" type="button" aria-keyshortcuts="T">
+                    <span>Remember this</span><kbd aria-hidden="true">T</kbd>
+                </button>
+
+                <button class="btn" id="findAskBtn" type="button" aria-keyshortcuts="F">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+                    <span>Find something</span><kbd aria-hidden="true">F</kbd>
+                </button>
+
+                <button class="btn" id="stopAllBtn" type="button" aria-keyshortcuts="Escape">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-stop"></use></svg>
+                    <span>Stop</span><kbd aria-hidden="true">Esc</kbd>
+                </button>
+
+            </div>
+
+            <p id="matchStatus" dir="auto"></p>
+
+            <form class="ask-form" id="askForm">
+                <label for="askText">Or type a question about what the camera sees</label>
+                <input type="text" id="askText" maxlength="300" autocomplete="off">
+                <button class="btn" type="submit">Ask</button>
+            </form>
+
+            <p id="askAnswer" dir="auto"></p>
+
+            <p class="note" id="describeNote">
+                Reading, finding, colours and questions send camera pictures to
+                Google Gemini. Don't show bank cards, PINs or passwords.
+                {% if config.DEBUG %}<a href="{{ url_for('match_trial') }}">Save test pictures</a>{% endif %}
+            </p>
+
+        </section>
 
             {% if config.DEBUG %}
             <p class="note" id="distanceReadings">
@@ -869,26 +868,22 @@
 
     <fieldset class="settings-group">
 
-        <legend>Ask Gemini about other objects</legend>
+        <legend>Use Google Gemini to find things</legend>
 
         <label class="setting-option">
             <input type="radio" name="askGemini" value="ask" checked>
-            Ask me each time
-        </label>
-
-        <label class="setting-option">
-            <input type="radio" name="askGemini" value="always">
-            Always
+            On
         </label>
 
         <label class="setting-option">
             <input type="radio" name="askGemini" value="never">
-            Never
+            Off
         </label>
 
         <p class="note">
-            For things VisionVoice can't find itself, such as a charger, it can
-            send one camera picture to Google Gemini.
+            When on, a search sends camera pictures to Google Gemini every few
+            seconds until you stop it. When off, only the common things the
+            browser knows are found.
         </p>
 
     </fieldset>
@@ -943,6 +938,8 @@
         data-models="{{ url_for('static', filename='models/') }}"></script>
 
 <script defer src="{{ url_for('static', filename='picker.js') }}"></script>
+
+<script defer src="{{ url_for('static', filename='guide.js') }}"></script>
 
 <script defer src="{{ url_for('static', filename='finder.js') }}"></script>
 

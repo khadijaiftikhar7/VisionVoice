@@ -44,7 +44,12 @@
         blurry: "Hold still."
     };
 
-    const NO_PERSON = "I can't see you yet. Come in front of the camera.";
+    // Said without being asked. Where things are in the picture is not.
+    const BLOCKING = [
+        PICTURE_TIPS.covered, PICTURE_TIPS.dark, PICTURE_TIPS.bright
+    ];
+
+    const NO_PERSON = "I can't see you yet. Come in front of the screen.";
 
     const NO_OBJECTS =
         "I can't see any objects yet. Turn slowly, or move back a little.";
@@ -242,8 +247,8 @@
         if (sides.length > 1) {
 
             return atUser
-                ? `Move the ${object.name} away from the camera a little. ` +
-                    `${plural ? "They're" : "It's"} too close.`
+                ? `Bring the ${object.name} a little towards you. ` +
+                    `${plural ? "They're" : "It's"} too close to the screen.`
                 : `Move back a little. The ${object.name} ` +
                     `${plural ? "are" : "is"} too close.`;
 
@@ -262,7 +267,7 @@
 
         }
 
-        return `Move the camera ${
+        return `Move your phone ${
             { top: "up", bottom: "down" }[side] || side
         }.`;
 
@@ -324,7 +329,7 @@
             if (found.coverage < SMALL_COVERAGE && !cutOff(found).length) {
 
                 return facing === "user" && !isPerson(found)
-                    ? `Move the ${found.name} closer to the camera.`
+                    ? `Move the ${found.name} closer to the screen.`
                     : `Move closer to the ${found.name}.`;
 
             }
@@ -413,11 +418,12 @@
 
 
     // The sentence after the camera starts. "problem" is from
-    // findPictureProblem. "objects" is null when they can't be checked.
+    // findPictureProblem. Only what stops anything from working is worth
+    // saying unasked.
 
-    function describeStart({ problem, objects, facing, tip }) {
+    function describeStart({ problem }) {
 
-        if (["covered", "dark", "bright"].includes(problem)) {
+        if (BLOCKING.includes(PICTURE_TIPS[problem])) {
 
             const words = PICTURE_TIPS[problem];
 
@@ -425,18 +431,7 @@
 
         }
 
-        if (problem) {
-            return `Camera on. ${PICTURE_TIPS[problem]}`;
-        }
-
-        if (!objects) {
-
-            return "Camera on. The picture is clear, but I can't check " +
-                "for objects yet.";
-
-        }
-
-        return `Camera on. ${describeView({ objects, facing, tip })}`;
+        return "Camera on.";
 
     }
 
@@ -982,7 +977,7 @@
             showTip(gate.current());
         }
 
-        if (spoken) {
+        if (spoken && BLOCKING.includes(spoken)) {
             speak(spoken);
         }
 
@@ -1137,7 +1132,7 @@
 
                 if ((known || late) && !window.VisionVoice.isBusy()) {
 
-                    sayReport(now);
+                    sayReport();
 
                     return;
 
@@ -1156,38 +1151,9 @@
     }
 
 
-    function sayReport(now) {
+    function sayReport() {
 
-        // No picture at all yet.
-
-        if (pictureProblem === undefined) {
-
-            speak("Camera on.");
-
-            return;
-
-        }
-
-        const view = currentScene(now);
-
-        const framing = pictureProblem ? null : framingTip(view, null);
-
-        const tip = PICTURE_TIPS[pictureProblem] || framing;
-
-        speak(describeStart({
-            problem: pictureProblem,
-            objects: view?.objects ?? null,
-            facing: getFacing(),
-            tip: framing
-        }));
-
-        if (tip) {
-
-            gate.record(tip, now);
-
-            showTip(tip);
-
-        }
+        speak(describeStart({ problem: pictureProblem }));
 
     }
 

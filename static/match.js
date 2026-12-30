@@ -41,7 +41,7 @@
     const STILL = 4;
 
     const HOW =
-        "Hold the two items side by side, close to the camera, one in each hand.";
+        "Hold one item in each hand, side by side, in front of your face.";
 
     const AGAIN =
         " To try another, keep the first item in your left hand and swap the other.";
@@ -540,11 +540,66 @@
     // NAMING ONE COLOUR
     // ======================================
 
+    // Null without internet or without an answer.
+
+    async function askColour(signal) {
+
+        if (!navigator.onLine) {
+            return null;
+        }
+
+        try {
+
+            const { speech } = await window.VisionShot.post("/colour", {
+                image: window.VisionShot.capture(768)
+            }, signal);
+
+            return speech || null;
+
+        } catch (error) {
+
+            signal.throwIfAborted();
+
+            console.warn("Colour request failed:", error);
+
+            return null;
+
+        }
+
+    }
+
+
+    // In a dim room every colour measures as a dark grey. The brightest
+    // part of the picture is taken to be near white, and the rest is
+    // brightened to match.
+
+    function brighten(pixels, whole) {
+
+        const levels = [];
+
+        for (let i = 0; i < whole.length; i += 4 * 37) {
+            levels.push(Math.max(whole[i], whole[i + 1], whole[i + 2]));
+        }
+
+        levels.sort((a, b) => a - b);
+
+        const top = levels[Math.floor(levels.length * 0.95)];
+
+        const gain = Math.min(2.2, Math.max(1, 225 / Math.max(top, 1)));
+
+        for (let i = 0; i < pixels.length; i += 4) {
+            pixels[i] *= gain;
+            pixels[i + 1] *= gain;
+            pixels[i + 2] *= gain;
+        }
+
+    }
+
     async function nameColour(signal) {
 
         const how = isMirrored()
-            ? "Hold it up to the middle of the camera, close."
-            : "Point the camera at it, close.";
+            ? "Hold it in front of your face."
+            : "Point your phone at it, one hand away.";
 
         show(how);
 
@@ -568,6 +623,20 @@
 
         signal.throwIfAborted();
 
+        // Gemini names it far better, above all in poor light.
+
+        const named = await askColour(signal);
+
+        if (named) {
+
+            show(named);
+
+            speak(named);
+
+            return;
+
+        }
+
         const picture = takePicture(0);
 
         if (!picture) {
@@ -585,10 +654,13 @@
 
         showGuide([{ x, y, size }], width, height);
 
-        const text = window.VisionColours.describeColour(
-            canvas.getContext("2d").getImageData(x, y, size, size).data,
-            size, light
-        );
+        const context = canvas.getContext("2d");
+
+        const pixels = context.getImageData(x, y, size, size).data;
+
+        brighten(pixels, context.getImageData(0, 0, width, height).data);
+
+        const text = window.VisionColours.describeColour(pixels, size, light);
 
         show(text);
 

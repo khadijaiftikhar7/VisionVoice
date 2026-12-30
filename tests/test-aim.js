@@ -39,5 +39,5 @@ assert.equal(VisionAim.judge(table, WIDTH).state, "none");
 
 // Camera away: the camera moves. Camera at the user: the thing moves.
 const cut = { state: "cut", sides: ["left"] };
-assert.equal(VisionAim.advise(cut, "environment"), "Move the camera left.");
+assert.equal(VisionAim.advise(cut, "environment"), "Move your phone left.");
 assert.equal(VisionAim.advise(cut, "user"), "Move it left.");

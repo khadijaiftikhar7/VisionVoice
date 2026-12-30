@@ -106,7 +106,7 @@ assert.match(
     plan({ text: "Milk", cutOff: ["left", "bottom"] }).now,
     /cut off on the left and at the bottom\./
 );
-assert.match(plan({ text: "Milk", tooSmall: true }).now, /Move closer\./);
+assert.match(plan({ text: "Milk", tooSmall: true }).now, /Move your phone closer\./);
 
 // Doubts.
 

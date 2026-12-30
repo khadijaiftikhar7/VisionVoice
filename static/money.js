@@ -164,8 +164,12 @@
                         : result.seen
                             ? "I'm not sure. Show the whole note, flat, " +
                                 "in good light."
-                            : "I can't see a note. Hold it in front of " +
-                                "the camera."
+                            : document.documentElement.dataset
+                                .cameraFacing === "user"
+                                ? "I can't see a note. Hold it in front " +
+                                    "of your face."
+                                : "I can't see a note. Point your phone " +
+                                    "at it."
                 );
 
                 return;

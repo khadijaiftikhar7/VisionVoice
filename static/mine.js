@@ -20,7 +20,7 @@
     const PHOTOS = 3;
 
     // Looks before giving up a search. Each takes about two seconds.
-    const LOOKS = 12;
+    const LOOKS = 24;
 
     const list = document.getElementById("thingList");
 
@@ -214,9 +214,14 @@
 
         return task.run(async signal => {
 
+            const where =
+                document.documentElement.dataset.cameraFacing === "user"
+                    ? `Hold your ${name} in front of your face.`
+                    : `Hold your phone one hand away from your ${name}.`;
+
             speak(
-                `Hold your ${name} close to the camera. I will take three ` +
-                "pictures. Turn it a little after each tone."
+                `${where} I will take three pictures. Turn it a little ` +
+                "after each tone."
             );
 
             const photos = [];
@@ -273,27 +278,6 @@
     // FINDING
     // ======================================
 
-    function describePlace(name, object, facing) {
-
-        const { direction, vertical, position } = object;
-
-        if (direction === "Centre" && vertical === "Middle") {
-            return `Your ${name} is straight ahead, in the middle.`;
-        }
-
-        const place = direction === "Centre" ? `in the ${position}`
-            : vertical === "Middle" ? `on your ${position}`
-            : `at the ${position}`;
-
-        const turn = facing !== "user" && direction !== "Centre"
-            ? ` Turn a little ${direction.toLowerCase()}.`
-            : "";
-
-        return `I see your ${name} ${place}.${turn}`;
-
-    }
-
-
     function search(spoken) {
 
         const thing = find(spoken);
@@ -308,13 +292,19 @@
 
         return task.run(async signal => {
 
-            speak(`Looking for your ${name}. Move the camera slowly.`);
+            speak(`Looking for your ${name}.`);
 
-            await window.VisionShot.settle(signal, 300);
+            const guide = window.VisionGuide.createGuide(name, {
+                say: speak
+            });
 
-            let said = "";
+            let found = false;
+
+            let ahead = 0;
 
             for (let look = 1; look <= LOOKS; look++) {
+
+                await window.VisionShot.settle(signal, 700);
 
                 const video = document.getElementById("cameraVideo");
 
@@ -326,6 +316,8 @@
                     name, photos, image: window.VisionShot.capture(1024)
                 }, signal);
 
+                const busy = window.VisionVoice.isBusy();
+
                 if (result.found) {
 
                     const [object] = window.VisionSpatial.processDetections(
@@ -335,31 +327,32 @@
                         width, height, { mirrored: facing === "user" }
                     );
 
-                    const words = describePlace(name, object, facing);
+                    found = true;
 
-                    if (words !== said) {
-                        said = words;
-                        speak(words);
-                        navigator.vibrate?.(80);
-                    }
+                    guide.seen(object, facing, busy);
 
-                    if (words.includes("straight ahead")) {
+                    navigator.vibrate?.(80);
+
+                    // Twice straight ahead: they have it.
+
+                    ahead = window.VisionGuide.direction(object, facing)
+                        .key === "ahead" ? ahead + 1 : 0;
+
+                    if (ahead >= 2) {
                         return;
                     }
 
-                } else if (look % 4 === 0 && look < LOOKS) {
+                } else {
 
-                    said = "";
+                    ahead = 0;
 
-                    speak("Not yet. Keep moving slowly.");
+                    guide.missing(facing, busy);
 
                 }
 
-                await window.VisionShot.settle(signal, 700);
-
             }
 
-            if (!said) {
+            if (!found) {
                 speak(
                     `I could not find your ${name}. ` +
                     "Say look again to try once more."

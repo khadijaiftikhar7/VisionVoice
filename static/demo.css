@@ -1180,9 +1180,14 @@ dialog::backdrop {
    MAIN ACTIONS AND START SCREEN
 ========================================== */
 
+/* The picture comes first, on narrow screens too. */
+.camera .actions {
+    order: 2;
+}
+
 .action-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
     gap: 0.75rem;
     margin-block: 1rem;
 }

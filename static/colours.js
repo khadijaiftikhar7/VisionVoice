@@ -1188,7 +1188,7 @@
         return states.includes("blended")
             ? `The ${side} one is hard to tell from what is behind it. ` +
                 "Hold them in front of something plain."
-            : `Hold the ${side} one closer to the camera.`;
+            : `Bring the ${side} one closer to the screen.`;
 
     }
 

@@ -323,7 +323,7 @@
 
                     message = `Lost sight of the ${name}. ` + (hand
                         ? "Move your hand away for a moment."
-                        : "Move the camera slowly.");
+                        : "Look around slowly.");
 
                 }
 
@@ -802,7 +802,7 @@
 
             window.VisionBeacon.pause();
 
-            run.opening = "Keep the camera still. Bring your hand into view." +
+            run.opening = "Keep still. Hold your hand out in front of you." +
                 (run.hot ? " It may be hot." : "");
 
         }

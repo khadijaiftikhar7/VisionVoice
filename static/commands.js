@@ -987,6 +987,9 @@
 
                 if (window.VisionApp.getActiveTask()) {
                     window.VisionApp.getActiveTask().cancel();
+                } else if (window.VisionFinder?.getTarget()) {
+                    window.VisionFinder.stop(false);
+                    speak("Okay, I stopped.");
                 } else {
                     window.VisionVoice.stopSpeaking();
                     speak("Okay.");
@@ -1329,13 +1332,8 @@
             case "help":
 
                 speak(
-                    "Say read, to hear text. Compare, to know which item " +
-                    "is which. Colour. Describe. Or find, and a name, " +
-                    "such as find my bottle. Ask, then any question about " +
-                    "what is in front of you. Money, for rupee notes. " +
-                    "Remember this, to teach me your own things. " +
-                    "Press Space to talk, and " +
-                    "Escape to stop me."
+                    "Say read, money, colour, compare, describe, ask, " +
+                    "remember this, find my phone, or stop."
                 );
 
                 break;

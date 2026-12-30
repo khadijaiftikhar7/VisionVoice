@@ -17,23 +17,11 @@
 
     // Said often, so they are ready without waiting or the internet.
     const PHRASES = {
-        ["VisionVoice is ready. Say read, money, ask, compare, colour, " +
-        "describe, or find and a name. Say help to hear more. Press Space " +
-        "to talk or to stop me."]:
-            "وژن وائس تیار ہے۔ کہیں: پڑھو، پیسے، سوال، موازنہ، رنگ، منظر، " +
-            "یا کسی چیز کا نام لے کر ڈھونڈو۔ مزید سننے کے لیے مدد کہیں۔ " +
-            "بولنے یا مجھے روکنے کے لیے اسپیس دبائیں۔",
-        ["Say read, to hear text. Compare, to know which item is which. " +
-        "Colour. Describe. Or find, and a name, such as find my bottle. " +
-        "Ask, then any question about what is in front of you. Money, for " +
-        "rupee notes. Remember this, to teach me your own things. Press " +
-        "Space to talk, and Escape to stop me."]:
-            "لکھا ہوا سننے کے لیے کہیں: پڑھو۔ کون سی چیز کون سی ہے، اس " +
-            "کے لیے: موازنہ۔ رنگ جاننے کے لیے: رنگ۔ سامنے کا منظر سننے " +
-            "کے لیے: منظر۔ کوئی چیز ڈھونڈنے کے لیے اس کا نام اور ڈھونڈو، " +
-            "جیسے: بوتل ڈھونڈو۔ سوال پوچھنے کے لیے: سوال۔ نوٹ کے لیے: " +
-            "پیسے۔ اپنی چیز سکھانے کے لیے: یاد رکھو۔ بولنے کے لیے اسپیس " +
-            "دبائیں، اور مجھے روکنے کے لیے اسکیپ۔",
+        "VisionVoice ready.": "وژن وائس تیار ہے۔",
+        ["Say read, money, colour, compare, describe, ask, " +
+        "remember this, find my phone, or stop."]:
+            "کہیں: پڑھو، پیسے، رنگ، موازنہ، منظر، سوال، یاد رکھو، " +
+            "میرا فون ڈھونڈو، یا رکو۔",
         "Hold still.": "ہلیں نہیں۔",
         "Hold the note flat.": "نوٹ کو سیدھا پکڑیں۔",
         "Hold it up. Keep still.": "چیز کو اوپر پکڑیں اور ہلیں نہیں۔",

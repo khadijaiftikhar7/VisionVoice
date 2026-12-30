@@ -209,8 +209,8 @@
 
             messages.push(
                 atUser
-                    ? "The text is small. Hold it closer to the camera."
-                    : "The text is small. Move closer."
+                    ? "The text is small. Move it forward, towards the screen."
+                    : "The text is small. Move your phone closer."
             );
 
         }

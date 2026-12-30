@@ -154,12 +154,14 @@
 
         if (state === "none") {
             return atUser
-                ? "I can't see writing yet. Hold it up in front of you."
-                : "I can't see writing yet. Move the camera slowly.";
+                ? "I can't see writing yet. Hold it in front of your face."
+                : "I can't see writing yet. Move your phone slowly.";
         }
 
         if (state === "far") {
-            return atUser ? "Bring it closer." : "Move closer.";
+            return atUser
+                ? "Move it forward, towards the screen."
+                : "Move your phone closer.";
         }
 
         if (state === "good") {
@@ -169,13 +171,15 @@
         const has = side => sides.includes(side);
 
         if ((has("left") && has("right")) || (has("top") && has("bottom"))) {
-            return atUser ? "Hold it further away." : "Move further back.";
+            return atUser
+                ? "Bring it back, towards you."
+                : "Lift your phone further away.";
         }
 
         const [side] = sides;
 
         if (!atUser) {
-            return `Move the camera ${
+            return `Move your phone ${
                 { top: "up", bottom: "down" }[side] ?? side
             }.`;
         }

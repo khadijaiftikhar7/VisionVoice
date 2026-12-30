@@ -40,10 +40,10 @@
         // The camera is not where the user is, so nothing is "within reach".
 
         user: {
-            near: "close to the camera",
-            metre: "about a metre from the camera",
-            steps: "a few steps from the camera",
-            far: "far from the camera"
+            near: "close to the screen",
+            metre: "about a metre from the screen",
+            steps: "a few steps from the screen",
+            far: "far from the screen"
         }
 
     };

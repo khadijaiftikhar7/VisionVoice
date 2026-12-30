@@ -37,11 +37,18 @@
     let consecutiveFrames = 0;
     let missingFrames = 0;
 
-    let lastAnnouncement = "";
-    let lastAnnouncementTime = 0;
+    // Says where to go. One for each search.
+    let guide = null;
 
-    // Set once a found object leaves the view, until that is spoken.
-    let lossPending = false;
+    // Ends the online look when the search ends.
+    let watcher = null;
+
+    // When each of the two last saw the object.
+    let localSeenAt = 0;
+    let remoteSeenAt = 0;
+
+    // The online look takes a while, so what it saw counts for longer.
+    const REMOTE_HOLD = 3500;
 
     // What the object is next to. Said once, the first time it is found.
     let settleRelation = null;
@@ -54,8 +61,7 @@
     // Set while a search waits for the camera and AR.
     let pendingSearch = null;
 
-    const REQUIRED_FRAMES = 3;
-    const ANNOUNCEMENT_DELAY = 4000;
+    const REQUIRED_FRAMES = 2;
 
 
     // ======================================
@@ -90,6 +96,38 @@
         if (typeof speak === "function") {
             speak(message);
         }
+
+    }
+
+
+    const getFacing = () => document.documentElement.dataset.cameraFacing;
+
+
+    // Another task, or a question, is talking to the user.
+
+    function somethingElse() {
+
+        return !!window.VisionApp.getActiveTask?.() ||
+            window.VisionApp.isAnalyzing() ||
+            window.VisionLocate.isBusy();
+
+    }
+
+
+    function canSayDirections() {
+
+        return usesVoice() &&
+            !isSteeringHand() &&
+            !window.VisionBeacon.isExamplePlaying() &&
+            !somethingElse();
+
+    }
+
+
+    function mayLookOnline() {
+
+        return navigator.onLine &&
+            document.documentElement.dataset.askGemini !== "never";
 
     }
 
@@ -136,39 +174,6 @@
 
 
     document.addEventListener("visionvoice:guidance", updateBeacon);
-
-
-    // Said with the first search that uses the beacon, once per browser.
-
-    const HEADPHONES_KEY = "visionvoice-headphones-tip";
-
-    let headphonesTipSaid = false;
-
-    function headphonesTip() {
-
-        if (!usesBeacon() || headphonesTipSaid) {
-            return "";
-        }
-
-        headphonesTipSaid = true;
-
-        try {
-
-            if (localStorage.getItem(HEADPHONES_KEY)) {
-                return "";
-            }
-
-            localStorage.setItem(HEADPHONES_KEY, "said");
-
-        } catch {
-
-            // Without storage it is said once per visit.
-
-        }
-
-        return " Headphones help you hear left and right.";
-
-    }
 
 
     // ======================================
@@ -346,15 +351,20 @@
 
         window.VisionMine?.forgetSearch();
 
-        const target = window.VisionObjects.resolve(objectName);
+        let target = window.VisionObjects.resolve(objectName);
 
-        if (!target) {
+        const spokenName = String(objectName ?? "").toLowerCase().trim();
+
+        // Something no detector knows is looked for online only.
+
+        const online = !target && spokenName && spokenName.length <= 60 &&
+            mayLookOnline();
+
+        if (!target && !online) {
 
             if (activeTarget || pendingSearch) {
                 stopSearch(false);
             }
-
-            // Gemini may know it. That needs the user's permission.
 
             window.VisionLocate.offer(objectName);
 
@@ -366,19 +376,38 @@
 
         window.VisionLocate.dismiss();
 
-        window.VisionPicker.setName(
-            window.VisionObjects.displayName(target.labels[0])
-        );
+        if (online) {
+
+            if (activeTarget || pendingSearch) {
+                stopSearch(false);
+            }
+
+            target = { name: spokenName, labels: [] };
+
+            if (
+                !window.VisionApp.isCameraActive() &&
+                !await window.VisionApp.startCamera()
+            ) {
+                return;
+            }
+
+        } else {
+
+            window.VisionPicker.setName(
+                window.VisionObjects.displayName(target.labels[0])
+            );
+
+            const isReady =
+                window.VisionAR.isActive() &&
+                !needsLoading(target);
+
+            if (!isReady && !await prepareCamera(target)) {
+                return;
+            }
+
+        }
 
         lastSpokenName = objectName;
-
-        const isReady =
-            window.VisionAR.isActive() &&
-            !needsLoading(target);
-
-        if (!isReady && !await prepareCamera(target)) {
-            return;
-        }
 
         // This search replaces any that is still waiting.
 
@@ -393,10 +422,12 @@
         consecutiveFrames = 0;
         missingFrames = 0;
 
-        lastAnnouncement = "";
-        lastAnnouncementTime = 0;
+        localSeenAt = 0;
+        remoteSeenAt = 0;
 
-        lossPending = false;
+        guide = window.VisionGuide.createGuide(target.name, {
+            say: announce
+        });
 
         settleRelation = window.VisionRelations.createSteady();
         distance = window.VisionDistance.createTracker();
@@ -423,13 +454,174 @@
 
         setText(findObjectLabel, "Search again");
 
-        announce(
-            `Searching for ${target.name}.${lastSeenText} ` +
-            "Slowly move your camera." +
-            headphonesTip()
-        );
+        announce(`Looking for your ${target.name}.${lastSeenText}`);
 
         updateBeacon();
+
+        watch(target);
+
+    }
+
+
+    // ======================================
+    // LOOKING ONLINE
+    // The detector in the browser is quick but misses a lot. While it sees
+    // nothing, Gemini looks at a picture every couple of seconds.
+    // ======================================
+
+    async function watch(target) {
+
+        watcher?.abort();
+
+        const request = watcher = new AbortController();
+
+        const { signal } = request;
+
+        const { sleep, capture, post } = window.VisionShot;
+
+        let failures = 0;
+
+        while (!signal.aborted && activeTarget === target) {
+
+            // The detector gets the first try, and the words time to end.
+
+            await sleep(900);
+
+            if (signal.aborted || activeTarget !== target) {
+                return;
+            }
+
+            if (!window.VisionApp.isCameraActive()) {
+
+                stopSearch(false);
+
+                return;
+
+            }
+
+            const quiet = somethingElse() || isSteeringHand() ||
+                Date.now() - localSeenAt < 1500;
+
+            if (quiet) {
+                continue;
+            }
+
+            if (!mayLookOnline()) {
+
+                sayMissing();
+
+                continue;
+
+            }
+
+            try {
+
+                const video = document.getElementById("cameraVideo");
+
+                const { videoWidth: width, videoHeight: height } = video;
+
+                const facing = getFacing();
+
+                const result = await post("/spot", {
+                    name: target.name, facing, image: capture(768, 0.8)
+                }, signal);
+
+                if (signal.aborted || activeTarget !== target) {
+                    return;
+                }
+
+                failures = 0;
+
+                if (result.found) {
+
+                    const [object] = window.VisionSpatial.processDetections(
+                        [window.VisionSpatial.fromGeminiBox(
+                            result.box, target.name, width, height
+                        )],
+                        width, height, { mirrored: facing === "user" }
+                    );
+
+                    sighted(object);
+
+                } else if (Date.now() - localSeenAt > 1500) {
+
+                    sayMissing();
+
+                }
+
+            } catch (error) {
+
+                if (signal.aborted) {
+                    return;
+                }
+
+                console.error(error);
+
+                // Once, then carry on: a busy service often recovers.
+
+                if (++failures === 3 && !speechBusy()) {
+                    announce(
+                        "I can't use the online helper right now, so I may " +
+                        "miss it."
+                    );
+                }
+
+                await sleep(2000);
+
+            }
+
+        }
+
+    }
+
+
+    function sayMissing() {
+
+        if (!canSayDirections()) {
+            return;
+        }
+
+        const words = guide?.missing(getFacing(), speechBusy());
+
+        if (words) {
+            setText(finderStatus, words);
+        }
+
+    }
+
+
+    // Found by the online look. One sighting is enough.
+
+    function sighted(object) {
+
+        if (!object || !activeTarget) {
+            return;
+        }
+
+        remoteSeenAt = Date.now();
+
+        lastSeen = object;
+        missingFrames = 0;
+
+        stablePosition = {
+            direction: object.direction,
+            vertical: object.vertical
+        };
+
+        updateDirection(stablePosition);
+
+        if (!isSteeringHand()) {
+            window.VisionBeacon.update(object);
+        }
+
+        const words = guide.seen(
+            object, getFacing(), speechBusy() || !canSayDirections()
+        );
+
+        setText(
+            finderStatus,
+            `${capitalize(activeTarget.name)}: ${words}`
+        );
 
     }
 
@@ -459,6 +651,10 @@
 
         activeTarget = null;
 
+        watcher?.abort();
+        watcher = null;
+        guide = null;
+
         if (startedCamera) {
             window.VisionApp.stopCamera();
         }
@@ -469,11 +665,6 @@
 
         consecutiveFrames = 0;
         missingFrames = 0;
-
-        lastAnnouncement = "";
-        lastAnnouncementTime = 0;
-
-        lossPending = false;
 
         window.VisionMemory.showForSearch(null);
 
@@ -559,55 +750,27 @@
             consecutiveFrames = 0;
             candidatePosition = null;
 
-            if (missingFrames >= REQUIRED_FRAMES) {
+            // What Gemini saw a moment ago still stands.
 
-                if (!isSteeringHand()) {
-                    window.VisionBeacon.lost();
-                }
-
-                const name = activeTarget.name;
-
-                const lostMessage =
-                    `Lost sight of the ${name}. Move the camera slowly.`;
+            if (
+                missingFrames >= REQUIRED_FRAMES * 3 &&
+                Date.now() - remoteSeenAt > REMOTE_HOLD
+            ) {
 
                 if (stablePosition) {
 
-                    lossPending = true;
-
-                    setText(finderStatus, lostMessage);
-
-                } else if (finderStatus.textContent !== lostMessage) {
-
-                    setText(
-                        finderStatus,
-                        `Searching for ${name}. Not visible yet.`
-                    );
-
-                }
-
-                stablePosition = null;
-                lastSeen = null;
-                lastAnnouncement = "";
-
-                updateDirection(null);
-
-                // Wait for other speech to finish, then say it once.
-
-                if (
-                    lossPending &&
-                    !speechBusy() &&
-                    !window.VisionBeacon.isExamplePlaying()
-                ) {
-
-                    lossPending = false;
-
-                    // In "Beacon only" the falling tone says this.
-
-                    if (usesVoice() && !isSteeringHand()) {
-                        announce(lostMessage);
+                    if (!isSteeringHand()) {
+                        window.VisionBeacon.lost();
                     }
 
+                    stablePosition = null;
+                    lastSeen = null;
+
+                    updateDirection(null);
+
                 }
+
+                sayMissing();
 
             }
 
@@ -671,7 +834,7 @@
             return;
         }
 
-        lossPending = false;
+        localSeenAt = Date.now();
 
         window.VisionMemory.showForSearch(null);
 
@@ -687,44 +850,20 @@
             ? `, ${window.VisionDistance.describeBand(range.band)}`
             : "";
 
-        const message =
-            `${capitalize(activeTarget.name)}, ${describe(position)}${reach}.`;
-
-        // "Right of the laptop." It stays on the page, but is said once.
+        // "Right of the laptop." It stays on the page.
 
         const landmark = relation ? ` ${capitalize(relation.text)}.` : "";
 
-        setText(finderStatus, message + landmark);
+        setText(
+            finderStatus,
+            `${capitalize(activeTarget.name)}, ${describe(position)}${reach}.` +
+            landmark
+        );
 
-
-        // Prevent repeated or overlapping announcements.
-
-        const now = Date.now();
-
-        if (
-
-            usesVoice() &&
-
-            !isSteeringHand() &&
-
-            !window.VisionBeacon.isExamplePlaying() &&
-
-            message !== lastAnnouncement &&
-
-            now - lastAnnouncementTime >= ANNOUNCEMENT_DELAY &&
-
-            !speechBusy()
-
-        ) {
-
-            lastAnnouncement = message;
-            lastAnnouncementTime = now;
-
-            announce(foundOnce ? message : message + landmark);
-
-            foundOnce = true;
-
-        }
+        guide.seen(
+            selectedObject, getFacing(),
+            speechBusy() || !canSayDirections()
+        );
 
     }
 
@@ -784,7 +923,7 @@
         stop: stopSearch,
 
         getTarget() {
-            return activeTarget?.labels[0] ?? null;
+            return activeTarget?.labels[0] ?? activeTarget?.name ?? null;
         },
 
         // The whole search, as { name, labels }, or null.

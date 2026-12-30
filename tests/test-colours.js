@@ -250,7 +250,7 @@ assert.doesNotMatch(
 assert.match(match(PLAIN(BLUE), null), /^I can only see one item\. .*right hand/);
 assert.match(match(PLAIN(BLUE), null, { mirrored: true }), /^I can only see one item\. .*left hand/);
 assert.match(match(null, null), /^I can't see the items/);
-assert.match(match(PLAIN(BLUE), PLAIN(BLUE), { scale: 0.3 }), /closer to the camera/);
+assert.match(match(PLAIN(BLUE), PLAIN(BLUE), { scale: 0.3 }), /closer to the screen/);
 assert.doesNotMatch(match(PLAIN([105, 175, 120]), PLAIN(BLUE)), /pair|match/);
 
 
