@@ -50,6 +50,14 @@
     // The online look takes a while, so what it saw counts for longer.
     const REMOTE_HOLD = 3500;
 
+    // A search ends by itself: once they have had it straight ahead for a
+    // while, or when it has not been seen for a long time.
+    const ARRIVED = 8000;
+    const GIVE_UP = 45000;
+
+    let lastSightingAt = 0;
+    let aheadSince = null;
+
     // What the object is next to. Said once, the first time it is found.
     let settleRelation = null;
 
@@ -331,7 +339,7 @@
     }
 
 
-    async function startSearch(objectName) {
+    async function startSearch(objectName, options = {}) {
 
         // The user's own thing comes before any object of the same kind.
 
@@ -355,10 +363,13 @@
 
         const spokenName = String(objectName ?? "").toLowerCase().trim();
 
-        // Something no detector knows is looked for online only.
+        // Online for what the quick detector does not know. The second
+        // detector is so big that loading it can stall the whole page, so
+        // it is only for when Gemini can't be used.
 
-        const online = !target && spokenName && spokenName.length <= 60 &&
-            mayLookOnline();
+        const online = !options.detector &&
+            !!spokenName && spokenName.length <= 60 && mayLookOnline() &&
+            (!target || window.VisionObjects.needsSecond(target.labels));
 
         if (!target && !online) {
 
@@ -382,12 +393,23 @@
                 stopSearch(false);
             }
 
-            target = { name: spokenName, labels: [] };
+            target = {
+                name: target
+                    ? window.VisionObjects.displayName(target.labels[0])
+                    : spokenName,
+                labels: []
+            };
 
-            if (
-                !window.VisionApp.isCameraActive() &&
-                !await window.VisionApp.startCamera()
-            ) {
+            const search = pendingSearch = {
+                startedCamera: !window.VisionApp.isCameraActive()
+            };
+
+            const ready = !search.startedCamera ||
+                await window.VisionApp.startCamera();
+
+            // Stopped, or replaced by a newer search, meanwhile.
+
+            if (!ready || pendingSearch !== search) {
                 return;
             }
 
@@ -424,6 +446,9 @@
 
         localSeenAt = 0;
         remoteSeenAt = 0;
+
+        lastSightingAt = Date.now();
+        aheadSince = null;
 
         guide = window.VisionGuide.createGuide(target.name, {
             say: announce
@@ -499,6 +524,10 @@
 
             }
 
+            if (finishIfDone(target.name)) {
+                return;
+            }
+
             const quiet = somethingElse() || isSteeringHand() ||
                 Date.now() - localSeenAt < 1500;
 
@@ -513,6 +542,17 @@
                 continue;
 
             }
+
+            // A busy service can take seconds. A soft tick says that it is
+            // still looking.
+
+            const ticking = setInterval(() => {
+
+                if (Date.now() - remoteSeenAt > REMOTE_HOLD) {
+                    window.VisionAssist?.sound("working");
+                }
+
+            }, 1500);
 
             try {
 
@@ -568,6 +608,10 @@
 
                 await sleep(2000);
 
+            } finally {
+
+                clearInterval(ticking);
+
             }
 
         }
@@ -575,7 +619,50 @@
     }
 
 
+    function noteSighting(object) {
+
+        lastSightingAt = Date.now();
+
+        const { key } =
+            window.VisionGuide.direction(object, getFacing());
+
+        aheadSince = key === "ahead" ? aheadSince ?? Date.now() : null;
+
+    }
+
+
+    function finishIfDone(name) {
+
+        // Guiding a hand takes as long as it takes.
+
+        if (isSteeringHand()) {
+            lastSightingAt = Date.now();
+            return false;
+        }
+
+        const now = Date.now();
+
+        const arrived = aheadSince !== null && now - aheadSince > ARRIVED;
+
+        if (!arrived && now - lastSightingAt <= GIVE_UP) {
+            return false;
+        }
+
+        stopSearch(false);
+
+        announce(arrived
+            ? `Your ${name} is right in front of you. I've stopped looking.`
+            : `I couldn't find your ${name}. Say find my ${name} to try again.`
+        );
+
+        return true;
+
+    }
+
+
     function sayMissing() {
+
+        aheadSince = null;
 
         if (!canSayDirections()) {
             return;
@@ -599,6 +686,8 @@
         }
 
         remoteSeenAt = Date.now();
+
+        noteSighting(object);
 
         lastSeen = object;
         missingFrames = 0;
@@ -836,6 +925,8 @@
 
         localSeenAt = Date.now();
 
+        noteSighting(selectedObject);
+
         window.VisionMemory.showForSearch(null);
 
         if (!isSamePosition(stablePosition, position)) {
@@ -922,6 +1013,11 @@
 
         stop: stopSearch,
 
+        // True also while a search is still getting ready.
+        isSearching() {
+            return !!(activeTarget || pendingSearch);
+        },
+
         getTarget() {
             return activeTarget?.labels[0] ?? activeTarget?.name ?? null;
         },
@@ -945,7 +1041,7 @@
         // know.
 
         needsSecondDetector() {
-            return !!activeTarget &&
+            return !!activeTarget?.labels.length &&
                 window.VisionObjects.needsSecond(activeTarget.labels);
         },
 

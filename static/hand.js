@@ -519,6 +519,27 @@
 
         }
 
+        // A search that only looks online is too slow to steer a hand by.
+
+        if (!target.labels.length) {
+
+            spokenName = target.name;
+
+            target = window.VisionObjects.resolve(spokenName);
+
+            if (!target) {
+
+                speak(
+                    `I can't guide your hand to the ${spokenName}. ` +
+                    "Follow the spoken directions."
+                );
+
+                return;
+
+            }
+
+        }
+
         const refusal = refuse(target);
 
         if (refusal) {
@@ -539,7 +560,7 @@
             window.VisionApp.stopTasks();
         } else {
 
-            await finder.start(spokenName);
+            await finder.start(spokenName, { detector: true });
 
             // The camera failed, or the user stopped it meanwhile. The
             // finder has said so.

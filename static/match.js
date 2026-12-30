@@ -167,7 +167,7 @@
 
         // The finder would talk at the same time.
 
-        if (window.VisionFinder.getTarget()) {
+        if (window.VisionFinder.isSearching()) {
             window.VisionFinder.stop(false);
         }
 

@@ -133,7 +133,7 @@
 
         window.VisionApp.stopTasks();
 
-        if (window.VisionFinder.getTarget()) {
+        if (window.VisionFinder.isSearching()) {
             window.VisionFinder.stop(false);
         }
 

@@ -799,11 +799,11 @@
 
                 }
 
-                await window.VisionFinder.start(
+                Promise.resolve(window.VisionFinder.start(
                     window.VisionLanguage && !window.VisionMine?.has(parsed.argument)
                         ? window.VisionLanguage.englishName(parsed.argument)
                         : parsed.argument
-                );
+                )).catch(error => console.error("Search failed:", error));
 
                 break;
 
@@ -987,7 +987,7 @@
 
                 if (window.VisionApp.getActiveTask()) {
                     window.VisionApp.getActiveTask().cancel();
-                } else if (window.VisionFinder?.getTarget()) {
+                } else if (window.VisionFinder?.isSearching()) {
                     window.VisionFinder.stop(false);
                     speak("Okay, I stopped.");
                 } else {
@@ -1178,7 +1178,8 @@
 
             case "guide":
 
-                await window.VisionHand.start(parsed.argument);
+                Promise.resolve(window.VisionHand.start(parsed.argument))
+                    .catch(error => console.error("Guidance failed:", error));
 
                 break;
 
